@@ -79,8 +79,10 @@ export class Socio {
     return this.verRutina();
   }
 
-  cambiarEjercicio({ idEjercicio, nombre, series } = {}) {
-    const ejercicio = this.ejercicioDeHoy(idEjercicio);
+  cambiarEjercicio({ idEjercicio, ejercicio: actual, nombre, series } = {}) {
+    // por id o, si el asistente no lo tiene, por el nombre que tiene hoy
+    const porNombre = actual ? this.verRutina().ejercicios.filter((e) => sinAcentos(e.nombre).includes(sinAcentos(actual))) : [];
+    const ejercicio = this.ejercicioDeHoy(idEjercicio) || (porNombre.length === 1 ? this.ejercicioDeHoy(porNombre[0].id) : null);
     if (!ejercicio) return { ok: false, reason: T.errorEjercicio, field: "idEjercicio" };
     const n = nombre === undefined ? ejercicio.nombre : this.#texto(nombre, 60);
     const se = series === undefined ? ejercicio.series : this.#texto(series, 30);
@@ -105,7 +107,9 @@ export class Socio {
   }
 
   verDieta() {
-    return { ok: true, hoy: this.#fecha().corta, comidas: copia(this.estado.comidas) };
+    const comidas = copia(this.estado.comidas);
+    // renglones «momento: qué» para que el asistente no confunda una comida con otra
+    return { ok: true, hoy: this.#fecha().corta, resumen: comidas.map((c) => `${c.momento}: ${c.texto}`).join(". "), comidas };
   }
 
   #limpiarComida(momento, texto) {
@@ -124,12 +128,15 @@ export class Socio {
     return this.verDieta();
   }
 
-  // Para el asistente: identifica la comida por id o, si no lo tiene, por su momento («Cena»).
+  // Para el asistente: identifica la comida por id o, si no lo tiene (o manda uno que no existe), por su momento.
   cambiarComida({ id, momento, texto } = {}) {
-    if (id !== undefined) return this.guardarComida({ id, texto });
-    const buscado = sinAcentos(momento);
+    if (this.comida(Number(id))) return this.guardarComida({ id: Number(id), texto });
+    const buscado = sinAcentos(momento || "");
     const coincide = this.estado.comidas.filter((c) => sinAcentos(c.momento) === buscado);
-    if (coincide.length !== 1) return { ok: false, reason: T.errorNoComida, field: "momento" };
+    if (coincide.length !== 1) {
+      const hay = this.estado.comidas.map((c) => c.momento).join(", ");
+      return { ok: false, reason: `${T.errorNoComida} ${T.comidasQueHay(hay)}`, field: "momento" };
+    }
     return this.guardarComida({ id: coincide[0].id, texto });
   }
 

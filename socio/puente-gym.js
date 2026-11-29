@@ -33,6 +33,22 @@ export class PuenteGym {
     document.body.append(marco);
   }
 
+  // Abre un momento una ventana del gimnasio para que copie sus lugares al espejo. Debe llamarse desde un clic.
+  sincronizar() {
+    this.asegurarEspejo();
+    const ventana = window.open(new URL("sync.html", this.puente).href, "gym-sync", "popup,width=360,height=160");
+    if (!ventana) return Promise.resolve(false);
+    return new Promise((resolver) => {
+      const desde = Date.now();
+      const vigilancia = setInterval(() => {
+        if (ventana.closed || Date.now() - desde > 5000) {
+          clearInterval(vigilancia);
+          resolver(true);
+        }
+      }, 200);
+    });
+  }
+
   #conectar(peer, plazo) {
     return new Promise((resolver, rechazar) => {
       const temporizador = setTimeout(() => {

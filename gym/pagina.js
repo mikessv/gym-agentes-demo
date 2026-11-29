@@ -47,7 +47,7 @@ function pintar() {
     const datos = nodo("div", "datos");
     datos.append(
       nodo("strong", "", clase.nombre),
-      nodo("span", "detalle", `${clase.minutos} ${T.minutos} · ${clase.lugares_libres ? T.libres(clase.lugares_libres, clase.cupo) : T.lleno}`),
+      nodo("span", "detalle", `${clase.minutos} ${T.minutos} · ${clase.lugares_libres ? T.libres(clase.lugares_libres, clase.capacidad_total) : T.lleno}`),
     );
     const boton = nodo("button", "boton secundario", clase.apartada ? T.apartada : T.apartar);
     boton.type = "button";

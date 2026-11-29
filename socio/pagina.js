@@ -180,7 +180,7 @@ function pintarClasesGym(clases) {
     const fila = nodo("li", "fila");
     fila.append(
       nodo("time", "hora", clase.hora),
-      nodo("span", "datos", `${clase.nombre} · ${clase.dia} · ${clase.lugares_libres ? T.libres(clase.lugares_libres, clase.cupo) : T.lleno}`),
+      nodo("span", "datos", `${clase.nombre} · ${clase.dia} · ${clase.lugares_libres ? T.libres(clase.lugares_libres, clase.capacidad_total) : T.lleno}`),
     );
     const apartada = mias.has(clase.id);
     const b = boton(apartada ? T.apartadaAqui : T.apartar, "boton secundario", () => apartar(clase, "#aviso-clases"));
@@ -351,7 +351,10 @@ function prepararDemo() {
     App.page.reiniciarDemo();
     location.reload();
   });
-  $("#consultar-clases").addEventListener("click", async () => pintarClasesGym(await consultarClases($("#clases-dia").value)));
+  $("#consultar-clases").addEventListener("click", async () => {
+    await puente.sincronizar(); // trae lo apartado en la página del gimnasio
+    pintarClasesGym(await consultarClases($("#clases-dia").value));
+  });
 }
 
 document.documentElement.lang = T.idioma;

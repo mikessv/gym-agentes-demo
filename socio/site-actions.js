@@ -33,10 +33,11 @@ export function registerActions(actions) {
   });
   actions.register({
     name: "cambiar_ejercicio",
-    description: "Change the name or sets of one exercise of today's workout, only when the member asks. Call website_ver_rutina first and use its id.",
+    description: "Change the name or sets of one exercise of today's workout, only when the member asks. Give its current name in ejercicio, or its id from website_ver_rutina.",
     effect: "write",
-    inputSchema: objeto(["idEjercicio"], {
-      idEjercicio: { type: "string", maxLength: 20, description: "Exercise id from website_ver_rutina." },
+    inputSchema: objeto([], {
+      idEjercicio: { type: "string", maxLength: 20, description: "Exercise id from website_ver_rutina, if you have it." },
+      ejercicio: { type: "string", maxLength: 60, description: "Current name of the exercise to change." },
       nombre: { type: "string", maxLength: 60 },
       series: { type: "string", maxLength: 30 },
     }),
@@ -61,10 +62,9 @@ export function registerActions(actions) {
   });
   actions.register({
     name: "cambiar_comida",
-    description: "Change one meal of the member's plan, only when the member asks. Give the meal's id from website_ver_dieta, or its momento (such as Cena) when you do not have the id, and the new texto.",
+    description: "Change one meal of the member's plan, only when the member asks. Give momento (such as Desayuno, Comida or Cena) and the new texto.",
     effect: "write",
-    inputSchema: objeto(["texto"], {
-      id: { type: "integer", minimum: 1, maximum: 999, description: "Meal id from website_ver_dieta, if you have it." },
+    inputSchema: objeto(["momento", "texto"], {
       momento: { type: "string", maxLength: 30, description: "Which meal, such as Desayuno, Comida or Cena." },
       texto: { type: "string", maxLength: 120, description: "What the member will eat, in Spanish." },
     }),

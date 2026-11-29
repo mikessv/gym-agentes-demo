@@ -134,7 +134,7 @@ test("la lectura pública devuelve solo lo que muestra la página: sin apartados
   const gym = new Gym({ almacen, ahora: LUNES });
   gym.apartar({ idClase: "2026-11-30_1930" });
   const publica = gym.verClasesPublicas();
-  const permitidos = new Set(["id", "dia", "hora", "nombre", "minutos", "cupo", "lugares_libres"]);
+  const permitidos = new Set(["id", "dia", "hora", "nombre", "minutos", "capacidad_total", "lugares_libres", "disponibilidad"]);
   for (const clase of publica.clases) {
     assert.deepEqual(Object.keys(clase).filter((k) => !permitidos.has(k)), [], JSON.stringify(clase));
   }
@@ -144,10 +144,14 @@ test("la lectura pública devuelve solo lo que muestra la página: sin apartados
   assert.equal(publica.clases.find((c) => c.id === "2026-11-30_1930").lugares_libres, 8);
 });
 
-test("la escritura compartida rechaza antes de abrir formulario y solo acepta ids reales", async () => {
+test("la escritura compartida rechaza antes de abrir formulario y nunca aparta una clase inventada", async () => {
   const gym = new Gym({ almacen: memoria(), ahora: LUNES });
   const definicion = accionApartarCompartida(() => gym);
-  assert.ok(definicion.inputSchema.properties.idClase.enum.includes("2026-11-30_1930"));
+  for (const inventada of [{ idClase: "2030-01-01_0000" }, { clase: "natación", dia: "mañana" }, {}]) {
+    const r = await definicion.execute(inventada, { callerOrigin: "http://localhost:8101" });
+    assert.equal(r.ok, false);
+  }
+  assert.deepEqual(gym.listaApartados(), []);
   const lleno = await definicion.execute({ idClase: "2026-12-01_0700" }, { callerOrigin: "http://localhost:8101" });
   assert.deepEqual(lleno, { ok: false, reason: "Esa clase ya no tiene lugares." });
   const recibo = gym.apartar({ idClase: "2026-11-30_1930" });
@@ -181,4 +185,18 @@ test("recepción: un caso pendiente a la vez, sin datos de salud, y lo cierra un
   assert.equal(recepcion.marcarAtendido({ numero: 1 }).ok, true);
   assert.equal(recepcion.agregarCaso({ diasSinVenir: 6, motivo: "pidio_llamada" }).referencia, "REC-2");
   assert.deepEqual(recepcion.verBandeja().casos.map((c) => c.estado), ["atendido", "pendiente"]);
+});
+
+test("apartar por nombre y día: una sola coincidencia o no se aparta nada", () => {
+  const gym = new Gym({ ahora: () => new Date(2026, 10, 29, 5, 0) }); // domingo
+  assert.equal(gym.resolverClase({ clase: "yoga", dia: "mañana" }).clase.hora, "19:30");
+  assert.equal(gym.resolverClase({ idClase: "Yoga mañana" }).clase.dia.startsWith("lunes"), true);
+  assert.equal(gym.resolverClase({ clase: "Funcional", dia: "lunes", hora: "7:00" }).clase.hora, "07:00");
+  assert.equal(gym.resolverClase({ clase: "yoga" }).ok, false, "hay dos yogas en la semana: pregunta cuál");
+  assert.equal(gym.resolverClase({ clase: "yoga", dia: "mañana", hora: "10:00" }).ok, false, "una hora que no existe no aparta otra");
+  assert.equal(gym.resolverClase({ clase: "natación", dia: "mañana" }).ok, false);
+  assert.equal(gym.resolverClase({}).ok, false);
+  const recibo = gym.apartar({ clase: "Fuerza", dia: "mañana" });
+  assert.equal(recibo.ok, true);
+  assert.equal(recibo.lugares_libres, 1);
 });

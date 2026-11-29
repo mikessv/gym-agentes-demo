@@ -1,6 +1,6 @@
 // Lo que este sitio comparte con otros sitios de agentes.
 // - ver_clases: lectura abierta a cualquier sitio ("*", decisión del dueño). Devuelve solo
-//   lo que muestra la página pública: día, hora, clase, minutos, cupo y lugares libres.
+//   lo que muestra la página pública: día, hora, clase, minutos, capacidad y lugares libres.
 // - apartar_clase y avisar_recepcion: escrituras solo para la app del socio. Se confirman
 //   en una ventana de este sitio, que usa el mismo almacenamiento que la página del gym.
 import { Gym } from "../gym.js";
@@ -18,7 +18,7 @@ export const SITIOS_PERMITIDOS = [SITIO_SOCIO];
 export function accionApartarCompartida(crearGym = () => new Gym({ almacen: almacenPropio() })) {
   return {
     name: "apartar_clase",
-    description: "Reserve one spot in a gym class for the member. Call website_ver_clases first and use its id. A window of the gym opens, where the member checks it and confirms; never ask for names or contact details. Returns a folio and the free spots left, or ok false with the gym's reason, such as the member cancelling.",
+    description: "Reserve one spot in a gym class for the member. Pass clase and dia as the member said them (and hora if said), or the id from website_ver_clases. A window of the gym opens, where the member checks it and confirms; never ask for names or contact details. Returns a folio and the free spots left, or ok false with the gym's reason, such as the member cancelling.",
     effect: "irreversible",
     availability: "bridge",
     callerOrigins: SITIOS_PERMITIDOS,
@@ -26,10 +26,12 @@ export function accionApartarCompartida(crearGym = () => new Gym({ almacen: alma
     inputSchema: {
       type: "object",
       additionalProperties: false,
-      required: ["idClase"],
+      // La clase se resuelve con las reglas del sitio: si no hay una sola coincidencia, no se aparta nada.
       properties: {
-        // Solo ids reales: el modelo no puede inventar una clase.
-        idClase: { type: "string", enum: crearGym().idsDisponibles(), description: "Class id from website_ver_clases." },
+        idClase: { type: "string", maxLength: 40, description: "Class id from website_ver_clases, if you have it." },
+        clase: { type: "string", maxLength: 40, description: "Class name as the member said it, such as Yoga." },
+        dia: { type: "string", maxLength: 20, description: "hoy, mañana, or a weekday in Spanish." },
+        hora: { type: "string", maxLength: 12, description: "Only if the member said an hour, such as 19:30." },
       },
     },
     execute: (args, contexto) => {
@@ -44,7 +46,7 @@ export function accionApartarCompartida(crearGym = () => new Gym({ almacen: alma
         si: T.dialogoSi,
         caller: contexto?.callerOrigin,
         hacer: () => {
-          const recibo = gym.apartar(args);
+          const recibo = gym.apartar({ idClase: revision.clase.id }); // exactamente la que se mostró
           avisarEspejos(gym.listaApartados());
           return recibo;
         },

@@ -71,11 +71,34 @@ async function arrancar() {
       alPermitir: () => App.puente?.asegurarEspejo(),
     });
     traducirRuntime(document.querySelector("#agent-app"), T.saludo);
+    cuidarTarjetas(document.querySelector("#agent-app"));
     estado.textContent = T.estadoListo;
   } catch (error) {
     estado.textContent = T.estadoError;
     console.error("Assistant startup failed", error);
   }
+}
+
+// Con una tarjeta pendiente, lo que se escriba se suma a la consulta detenida y parece que el asistente no contesta.
+function cuidarTarjetas(raiz) {
+  let apagada = null;
+  const revisar = () => {
+    const pendiente = [...raiz.querySelectorAll("button")].some(
+      (b) => !b.disabled && b.offsetParent !== null && (b.matches(".permiso button.si") || /^Abrir /.test(b.textContent.trim())),
+    );
+    const entrada = raiz.querySelector("input.ns-input");
+    if (!entrada) return;
+    if (pendiente && !apagada && !entrada.disabled) {
+      apagada = entrada.placeholder;
+      entrada.disabled = true;
+      entrada.placeholder = T.respondeTarjeta;
+    } else if (!pendiente && apagada !== null) {
+      entrada.disabled = false;
+      entrada.placeholder = apagada;
+      apagada = null;
+    }
+  };
+  new MutationObserver(revisar).observe(raiz, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden", "disabled", "style"] });
 }
 
 if (typeof window !== "undefined") await arrancar();

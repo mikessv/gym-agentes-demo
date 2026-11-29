@@ -178,3 +178,16 @@ test("el asistente puede cambiar una comida por su momento si no tiene el id", (
   assert.equal(socio.cambiarComida({ momento: "Merienda", texto: "x" }).ok, false);
   assert.equal(socio.cambiarComida({ id: 1, texto: "Huevo" }).comidas[0].texto, "Huevo");
 });
+
+test("el asistente cambia comidas y ejercicios aunque mande un código equivocado", () => {
+  const socio = new Socio({ ahora: () => new Date(2026, 10, 29, 5, 0) });
+  const cena = (r) => r.comidas.find((c) => c.momento === "Cena").texto;
+  assert.equal(cena(socio.cambiarComida({ id: "null", momento: "Cena", texto: "Pescado con verduras" })), "Pescado con verduras");
+  assert.match(socio.verDieta().resumen, /Cena: Pescado con verduras/);
+  const mal = socio.cambiarComida({ momento: "Merienda", texto: "x" });
+  assert.equal(mal.ok, false);
+  assert.match(mal.reason, /Cena/);
+  const r = socio.cambiarEjercicio({ ejercicio: "caminata", series: "40 min" });
+  assert.equal(r.ejercicios.find((e) => /Caminata/.test(e.nombre)).series, "40 min");
+  assert.equal(socio.cambiarEjercicio({ ejercicio: "natación", series: "1" }).ok, false);
+});

@@ -22,14 +22,16 @@ export function registerActions(actions) {
   actions.register(accionVerClases(() => App.page));
   actions.register({
     name: "apartar_clase",
-    description: "Reserve one spot in a class, only when the visitor asks. First call website_ver_clases to get the id. The browser asks the visitor to confirm. It cannot be cancelled. Returns a folio.",
+    description: "Reserve one spot in a class, only when the visitor asks. Pass clase and dia (and hora if said), or the id from website_ver_clases. The browser asks the visitor to confirm. It cannot be cancelled. Returns a folio.",
     effect: "irreversible",
     inputSchema: {
       type: "object",
       additionalProperties: false,
-      required: ["idClase"],
       properties: {
-        idClase: { type: "string", maxLength: 20, description: "Class id from website_ver_clases." },
+        idClase: { type: "string", maxLength: 40, description: "Class id from website_ver_clases, if you have it." },
+        clase: { type: "string", maxLength: 40, description: "Class name as the member said it, such as Yoga." },
+        dia: { type: "string", maxLength: 20, description: "hoy, mañana, or a weekday in Spanish." },
+        hora: { type: "string", maxLength: 12, description: "Only if the member said an hour, such as 19:30." },
       },
     },
     execute: (args) => App.page.apartar(args),

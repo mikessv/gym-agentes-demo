@@ -4,7 +4,7 @@
 //
 // Entrega los archivos del sitio con las cabeceras que pide la guía agentify-website
 // (CORS solo en los archivos públicos) y pasa las llamadas del asistente a Ollama.
-// El paso intermedio fija el modelo y un máximo de tokens. No toca mensajes ni respuestas.
+// El paso intermedio fija el modelo y un máximo de tokens. Recorta el historial para el modelo local; no toca las respuestas.
 // No se envía "reasoning_effort: none": con modelos que razonan (qwen3) no lo apaga y
 // aparece mezclado en la respuesta. Sin él, Ollama lo separa y el runtime no lo muestra.
 import { appendFileSync } from "node:fs";
@@ -18,6 +18,7 @@ export const MODELO = "llama3.2:3b";
 const OLLAMA = "http://127.0.0.1:11434/v1/chat/completions";
 const LIMITE_CUERPO = 200_000;
 const MAXIMO_TOKENS = 2048;
+const TEMPERATURA = 0.1;
 export const PROVEEDORES = "https://openrouter.ai https://api.otari.ai";
 const TIPOS = {
   ".html": "text/html; charset=utf-8",
@@ -57,15 +58,35 @@ export function cabecerasPara(ruta, { red, aliados }) {
   return cabeceras;
 }
 
+// Un modelo de 3B, al ver respuestas anteriores escritas en texto, deja de usar las herramientas e inventa (le pasó con
+// la cena y la rutina). Se le manda la instrucción y la pregunta actual con lo que ya hizo para contestarla; el
+// intercambio anterior solo se conserva si el asistente había preguntado algo y esta es la respuesta.
+export function recortarHistorial(mensajes) {
+  let ultima = -1;
+  mensajes.forEach((m, i) => {
+    if (m?.role === "user") ultima = i;
+  });
+  if (ultima < 0) return mensajes;
+  const previa = mensajes[ultima - 1];
+  const actual = String(mensajes[ultima].content ?? "").trim();
+  // solo una respuesta corta («la de las 7», «sí») necesita lo anterior; una pregunta nueva no
+  const contesta = !/[¿?]/.test(actual) && actual.split(/\s+/).length <= 8;
+  const preguntaba = contesta && previa?.role === "assistant" && /[¿?]/.test(String(previa.content ?? "")) && mensajes[ultima - 2]?.role === "user";
+  const desde = preguntaba ? ultima - 2 : ultima;
+  return [...mensajes.slice(0, desde).filter((m) => m?.role === "system"), ...mensajes.slice(desde)];
+}
+
 // Solo se aceptan los campos que usa el runtime; el modelo y los límites los fija el sitio.
 export function prepararPeticion(cuerpo) {
   if (!cuerpo || !Array.isArray(cuerpo.messages) || cuerpo.model !== MODELO) return null;
   return {
     model: MODELO,
-    messages: cuerpo.messages,
+    messages: recortarHistorial(cuerpo.messages),
     ...(Array.isArray(cuerpo.tools) ? { tools: cuerpo.tools, tool_choice: "auto" } : {}),
     stream: cuerpo.stream === true,
     max_tokens: MAXIMO_TOKENS,
+    // Con la temperatura por defecto el modelo pequeño escribía las órdenes como texto en vez de ejecutarlas.
+    temperature: TEMPERATURA,
   };
 }
 

@@ -11,6 +11,17 @@ export function sinAcentos(texto) {
 
 const dos = (n) => String(n).padStart(2, "0");
 
+/** «7», «07:00», «7:30 pm» → «07:00», «19:30». Si no se entiende, cadena vacía. */
+export function normalizarHora(texto) {
+  const m = sinAcentos(texto || "").match(/(\d{1,2})(?::(\d{2}))?\s*(p\.?\s?m)?/);
+  if (!m) return "";
+  let h = Number(m[1]);
+  if (m[3] && h < 12) h += 12;
+  return h < 24 ? `${dos(h)}:${m[2] || "00"}` : "";
+}
+
+const disponibilidad = (n) => (n ? T.disponibles(n) : T.lleno);
+
 export class Gym {
   constructor({ almacen = null, ahora = () => new Date() } = {}) {
     this.almacen = almacen;
@@ -48,8 +59,10 @@ export class Gym {
           hora: clase.hora,
           nombre: clase.nombre,
           minutos: clase.minutos,
-          cupo: clase.cupo,
+          capacidad_total: clase.cupo,
           lugares_libres: Math.max(0, clase.cupo - clase.ocupados - (apartada ? 1 : 0)),
+          // en palabras: un modelo pequeño confundía la capacidad con los lugares libres
+          disponibilidad: disponibilidad(Math.max(0, clase.cupo - clase.ocupados - (apartada ? 1 : 0))),
           apartada,
         });
       }
@@ -90,14 +103,7 @@ export class Gym {
     let clases = this.#proximas();
     const pedido = sinAcentos(dia || "");
     if (pedido && !["semana", "todos", "todas", "week", "all"].includes(pedido)) {
-      const nombres = T.dias.map(sinAcentos);
-      let filtro = null;
-      if (pedido === sinAcentos(T.hoy) || pedido === "today") filtro = (c) => c.salto === 0;
-      else if (pedido === sinAcentos(T.manana) || pedido === "tomorrow") filtro = (c) => c.salto === 1;
-      else {
-        const numero = nombres.findIndex((n) => pedido.startsWith(n));
-        if (numero >= 0) filtro = (c) => c.diaSemana === numero;
-      }
+      const filtro = this.#filtroDia(pedido);
       if (!filtro) return { ok: false, reason: T.errorDia, field: "dia" };
       clases = clases.filter(filtro);
     }
@@ -108,18 +114,52 @@ export class Gym {
     };
   }
 
+  #filtroDia(dia) {
+    const pedido = sinAcentos(dia || "");
+    if (pedido === sinAcentos(T.hoy) || pedido === "today") return (c) => c.salto === 0;
+    if (pedido === sinAcentos(T.manana) || pedido === "tomorrow") return (c) => c.salto === 1;
+    const numero = T.dias.map(sinAcentos).findIndex((n) => pedido.startsWith(n));
+    return numero >= 0 ? (c) => c.diaSemana === numero : null;
+  }
+
+  // Por código, o por nombre + día y hora. Nunca adivina: si no hay una sola coincidencia, lo dice.
+  resolverClase({ idClase, clase, dia, hora } = {}) {
+    const proximas = this.#proximas();
+    const exacta = proximas.find((c) => c.id === idClase);
+    if (exacta) return { ok: true, clase: exacta };
+    const texto = sinAcentos(clase || (ID_CLASE.test(idClase || "") ? "" : idClase || ""));
+    if (!texto) return { ok: false, reason: T.errorClase, field: "idClase" };
+    let lista = proximas.filter((c) => {
+      const nombre = sinAcentos(c.nombre);
+      return nombre.includes(texto) || texto.includes(nombre);
+    });
+    const dicho = dia || texto.split(/[^a-z]+/).find((p) => this.#filtroDia(p));
+    if (dicho) {
+      const filtro = this.#filtroDia(dicho);
+      if (!filtro) return { ok: false, reason: T.errorDia, field: "dia" };
+      lista = lista.filter(filtro);
+    }
+    const pedida = normalizarHora(hora);
+    if (pedida) lista = lista.filter((c) => c.hora === pedida);
+    if (lista.length === 1) return { ok: true, clase: lista[0] };
+    if (!lista.length) return { ok: false, reason: T.errorSinCoincidencia, field: "clase" };
+    return { ok: false, reason: T.errorVarias(lista.slice(0, 4).map((c) => `${c.nombre}, ${c.dia} ${c.hora}`).join("; ")), field: "dia" };
+  }
+
   // Comprobación sin cambios: la usan el diálogo de confirmación y apartar().
-  revisarApartado({ idClase } = {}) {
-    const clase = this.#proximas().find((c) => c.id === idClase);
-    if (!clase) return { ok: false, reason: T.errorClase, field: "idClase" };
+  revisarApartado(args = {}) {
+    const hallada = this.resolverClase(args);
+    if (!hallada.ok) return hallada;
+    const { clase } = hallada;
     if (clase.apartada) return { ok: false, reason: T.errorRepetida, field: "idClase" };
     if (clase.lugares_libres < 1) return { ok: false, reason: T.errorLleno, field: "idClase" };
     return { ok: true, clase };
   }
 
-  apartar({ idClase } = {}) {
-    const revision = this.revisarApartado({ idClase });
+  apartar(args = {}) {
+    const revision = this.revisarApartado(args);
     if (!revision.ok) return revision;
+    const idClase = revision.clase.id;
     this.apartados = [...this.apartados, idClase];
     this.#guardar();
     const { dia, hora, nombre } = revision.clase;

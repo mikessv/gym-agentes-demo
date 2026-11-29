@@ -23,6 +23,7 @@ export const T = {
   grasa: "Grasa corporal (%)",
   errorEjercicio: "Ese ejercicio no está en la rutina de hoy.",
   errorComida: "Escribe el momento y la comida (hasta 120 letras).",
+  comidasQueHay: (lista) => `Las que hay son: ${lista}.`,
   errorNoComida: "Esa comida ya no existe.",
   errorMaximo: "Puedes tener hasta 8 comidas.",
   errorPeso: "El peso debe estar entre 30 y 300 kg.",
@@ -32,6 +33,7 @@ export const T = {
   ayudaTexto: "Concierge contesta y le pregunta al gimnasio por clases (con tu permiso). Coach cambia tu rutina y tu comida cuando se lo pides; quitar algo siempre pide confirmación.",
   ayudaAviso: "El asistente usa un modelo de IA que corre en esta computadora. Tu mensaje, tu rutina y tu comida pueden enviarse a ese modelo. Tu peso y tu grasa, no.",
   estadoConectando: "Conectando el asistente…",
+  respondeTarjeta: "Primero responde la tarjeta de arriba (Permitir, Abrir o Cancelar)",
   estadoListo: "Asistente listo. La primera respuesta puede tardar medio minuto.",
   estadoError: "El asistente no pudo cargar. La página funciona igual sin él.",
   saludo: "Puedo contarte tu rutina y tu comida de hoy, y preguntarle al gimnasio por sus clases si me das permiso.",
@@ -105,7 +107,7 @@ export const T = {
 
   // Clases del gimnasio desde esta app.
   clasesTitulo: "Clases del gimnasio",
-  clasesNota: "Al pulsar, esta página le pregunta al sitio del gimnasio (127.0.0.1:8102). No se envía nada tuyo. Para apartar se abre una ventana del propio gimnasio donde confirmas.",
+  clasesNota: "Al pulsar, esta página le pregunta al sitio del gimnasio (127.0.0.1:8102). No se envía nada tuyo; se abre un momento una ventana del gimnasio para traer los lugares al día. Para apartar se abre una ventana del propio gimnasio donde confirmas.",
   clasesDia: "Día",
   opcionesDia: { "mañana": "Mañana", hoy: "Hoy", semana: "Toda la semana" },
   consultarClases: "Consultar al gimnasio",

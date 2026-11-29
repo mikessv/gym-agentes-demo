@@ -66,7 +66,7 @@ test("ninguna acción del asistente entrega peso, grasa ni medidas", async () =>
     cambiar_ejercicio: { idEjercicio: "x", nombre: "Remo" },
     quitar_ejercicio: { idEjercicio: "x" },
     agregar_comida: { momento: "Colación", texto: "Manzana" },
-    cambiar_comida: { id: 99, texto: "Pan" },
+    cambiar_comida: { momento: "Merienda", texto: "Pan" },
     quitar_comida: { id: 99 },
   };
   assert.ok(!manifest.actions.agentTools.some((n) => /medida|peso|grasa/.test(n)));

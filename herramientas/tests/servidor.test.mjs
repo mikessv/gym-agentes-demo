@@ -4,7 +4,7 @@ import http from "node:http";
 import { once } from "node:events";
 import test, { after } from "node:test";
 import { fileURLToPath } from "node:url";
-import { cabecerasPara, crearServidor, prepararPeticion } from "../servidor.mjs";
+import { cabecerasPara, crearServidor, prepararPeticion, recortarHistorial } from "../servidor.mjs";
 
 const PUERTO = 8177;
 const ALIADO = "http://127.0.0.1:8178";
@@ -77,6 +77,7 @@ test("la petición al modelo conserva mensajes y herramientas, y fija los límit
   assert.deepEqual(p.tools, herramientas);
   assert.equal(p.reasoning_effort, undefined);
   assert.equal(p.max_tokens, 2048);
+  assert.equal(p.temperature, 0.1, "fija la temperatura baja");
   assert.equal(p.otra, undefined);
   assert.equal(prepararPeticion({ model: "llama3.2:3b" }), null);
 });
@@ -87,4 +88,19 @@ test("la página puede hablar con el proveedor de la llave propia, pero no enmar
   assert.match(parte("connect-src"), /https:\/\/openrouter\.ai/);
   assert.doesNotMatch(parte("frame-src"), /openrouter/);
   assert.match(parte("script-src"), /^script-src 'self'$/);
+});
+
+test("al modelo local le llega la pregunta actual, sin el historial que lo hace inventar", () => {
+  const s = { role: "system", content: "reglas" };
+  const u = (content) => ({ role: "user", content });
+  const a = (content) => ({ role: "assistant", content });
+  const t = { role: "tool", content: "{}" };
+  const largo = [s, u("clases"), a("Hay tres clases."), u("mi cena"), a("", ), t];
+  assert.deepEqual(recortarHistorial(largo), [s, u("mi cena"), a(""), t], "conserva lo hecho para la pregunta actual");
+  assert.deepEqual(recortarHistorial([s, u("clases"), a("Hay tres."), u("¿y mi rutina?")]), [s, u("¿y mi rutina?")]);
+  const conPregunta = [s, u("aparta yoga"), a("Hay dos. ¿Cuál quieres?"), u("la de las 7")];
+  assert.deepEqual(recortarHistorial(conPregunta), conPregunta, "si preguntó algo, la respuesta va con su contexto");
+  const nueva = [s, u("cambia mi cena"), a("No pude. ¿Quieres otra cosa?"), u("¿Qué voy a cenar hoy?")];
+  assert.deepEqual(recortarHistorial(nueva), [s, u("¿Qué voy a cenar hoy?")], "una pregunta nueva no arrastra la anterior");
+  assert.deepEqual(recortarHistorial([s]), [s]);
 });
