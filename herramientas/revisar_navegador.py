@@ -1,7 +1,7 @@
 """Revisión en navegador de los dos sitios. Requiere que ambos servidores estén abiertos.
 
   py -3 herramientas/revisar_navegador.py guion   (modelo de guion: no usa IA)
-  py -3 herramientas/revisar_navegador.py real    (usa qwen3:4b en Ollama; puede tardar minutos)
+  py -3 herramientas/revisar_navegador.py real    (usa llama3.2:3b en Ollama)
 
 Las capturas quedan en capturas/.
 """

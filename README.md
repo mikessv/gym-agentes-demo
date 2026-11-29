@@ -9,7 +9,7 @@ Primera vuelta para el Open Agentic Web Challenge. Todos los datos son inventado
 
 ## Cómo abrirlo
 
-1. Abre Ollama (con el modelo `qwen3:4b` ya descargado).
+1. Abre Ollama (con el modelo `llama3.2:3b` ya descargado).
 2. Doble clic en `abrir-demo.bat`. Abre dos ventanas con los servidores y las dos páginas.
 3. En la ventana del socio espera «Modelo listo» y pregunta a Concierge:
    `¿Qué clases hay mañana en el gimnasio y cuántos lugares quedan?`
@@ -34,7 +34,7 @@ Cada botón y cada acción de un asistente llaman a la misma función: `gym/gym.
 
 ## Modelo de IA
 
-`herramientas/servidor.mjs` sirve cada sitio solo en esta computadora y pasa las llamadas a Ollama (`qwen3:4b`). Solo atiende a las páginas del propio sitio y fija el modelo y el máximo de tokens. En esta PC una pregunta delegada tarda varios minutos, porque `qwen3:4b` siempre razona antes de contestar. El runtime solo permite consultar a otro sitio durante los primeros 90 s de cada pregunta, contando lo que tarda el modelo en decidir y lo que tarde la persona en pulsar «Permitir». La tarjeta muestra los segundos que quedan; si se pasan, la bitácora lo dice y hay que volver a preguntar.
+`herramientas/servidor.mjs` sirve cada sitio solo en esta computadora y pasa las llamadas a Ollama (`llama3.2:3b`). Solo atiende a las páginas del propio sitio y fija el modelo y el máximo de tokens. En esta PC una pregunta delegada tarda varios minutos, porque `llama3.2:3b` siempre razona antes de contestar. El runtime solo permite consultar a otro sitio durante los primeros 90 s de cada pregunta, contando lo que tarda el modelo en decidir y lo que tarde la persona en pulsar «Permitir». La tarjeta muestra los segundos que quedan; si se pasan, la bitácora lo dice y hay que volver a preguntar.
 
 En la corrida de punta a punta en esta PC (29-nov-2026) la tarjeta salió a los 42 s y la respuesta completa llegó a los 202 s.
 
@@ -48,7 +48,7 @@ Con los dos servidores abiertos (requiere Playwright de Python):
 
 ```shell
 py -3 herramientas/revisar_navegador.py guion   # sin IA, con un modelo de guion
-py -3 herramientas/revisar_navegador.py real    # con qwen3:4b
+py -3 herramientas/revisar_navegador.py real    # con llama3.2:3b
 ```
 
 ## Reconstruir las redes de agentes

@@ -42,7 +42,7 @@ function contexto(actions, llm, extra = {}) {
 
 test("la red es válida, usa el modelo local y no tiene modo demo", () => {
   assert.deepEqual(validateNetwork(network).errors, []);
-  assert.equal(network.config.llm_config.model_name, "qwen3:4b");
+  assert.equal(network.config.llm_config.model_name, "llama3.2:3b");
   assert.equal(network.config.demo_mode, undefined);
   assert.equal(manifest.peer_policy.mode, "closed");
 });

@@ -13,7 +13,7 @@
 
     # Modelo local servido por Ollama en esta computadora.
     "llm_config": {
-        "model_name": "qwen3:4b"
+        "model_name": "llama3.2:3b"
     },
 
     "max_steps": 6,

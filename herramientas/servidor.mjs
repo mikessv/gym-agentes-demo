@@ -5,7 +5,7 @@
 // Entrega los archivos del sitio con las cabeceras que pide la guía agentify-website
 // (CORS solo en los archivos públicos) y pasa las llamadas del asistente a Ollama.
 // El paso intermedio fija el modelo y un máximo de tokens. No toca mensajes ni respuestas.
-// No se envía "reasoning_effort: none": con qwen3:4b el razonamiento no se apaga y
+// No se envía "reasoning_effort: none": con modelos que razonan (qwen3) no lo apaga y
 // aparece mezclado en la respuesta. Sin él, Ollama lo separa y el runtime no lo muestra.
 import { appendFileSync } from "node:fs";
 import { readFile, realpath, stat } from "node:fs/promises";
@@ -14,7 +14,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { pathToFileURL } from "node:url";
 
-export const MODELO = "qwen3:4b";
+export const MODELO = "llama3.2:3b";
 const OLLAMA = "http://127.0.0.1:11434/v1/chat/completions";
 const LIMITE_CUERPO = 200_000;
 const MAXIMO_TOKENS = 2048;

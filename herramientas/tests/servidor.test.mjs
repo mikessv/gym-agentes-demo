@@ -56,7 +56,7 @@ test("no entrega pruebas, ocultos ni archivos fuera del sitio", async () => {
 });
 
 test("el modelo solo atiende a las páginas del propio sitio", async () => {
-  const cuerpo = JSON.stringify({ model: "qwen3:4b", messages: [] });
+  const cuerpo = JSON.stringify({ model: "llama3.2:3b", messages: [] });
   const json = { "content-type": "application/json" };
   const ajeno = await pedir("/ia/v1/chat/completions", { metodo: "POST", cabeceras: { ...json, origin: "http://otro.example" }, cuerpo });
   assert.equal(ajeno.estado, 403);
@@ -72,11 +72,11 @@ test("el modelo solo atiende a las páginas del propio sitio", async () => {
 test("la petición al modelo conserva mensajes y herramientas, y fija los límites", () => {
   const mensajes = [{ role: "user", content: "hola" }];
   const herramientas = [{ type: "function", function: { name: "x" } }];
-  const p = prepararPeticion({ model: "qwen3:4b", messages: mensajes, tools: herramientas, stream: true, max_tokens: 99999, otra: 1 });
+  const p = prepararPeticion({ model: "llama3.2:3b", messages: mensajes, tools: herramientas, stream: true, max_tokens: 99999, otra: 1 });
   assert.deepEqual(p.messages, mensajes);
   assert.deepEqual(p.tools, herramientas);
   assert.equal(p.reasoning_effort, undefined);
   assert.equal(p.max_tokens, 2048);
   assert.equal(p.otra, undefined);
-  assert.equal(prepararPeticion({ model: "qwen3:4b" }), null);
+  assert.equal(prepararPeticion({ model: "llama3.2:3b" }), null);
 });
