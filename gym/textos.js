@@ -32,7 +32,7 @@ export const T = {
   ayudaTexto: "Responde sobre las clases y puede apartar un lugar si tú lo confirmas.",
   ayudaAviso: "El asistente usa un modelo de IA que corre en esta computadora. Tu mensaje y la lista de clases se envían a ese modelo.",
   estadoConectando: "Conectando el asistente…",
-  estadoListo: "Asistente listo. La primera respuesta puede tardar varios minutos.",
+  estadoListo: "Asistente listo. La primera respuesta puede tardar medio minuto.",
   estadoError: "El asistente no pudo cargar. La página funciona igual sin él.",
   saludo: "Puedo decirte qué clases hay, a qué hora y cuántos lugares quedan.",
 };
