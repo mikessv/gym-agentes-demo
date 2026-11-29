@@ -65,7 +65,7 @@ function pintarRecepcion() {
   lista.replaceChildren();
   if (!casos.length) lista.append(nodo("li", "vacio", T.recepcionVacia));
   for (const caso of [...casos].reverse()) {
-    const fila = nodo("li", caso.estado === "pendiente" ? "fila alto" : "fila");
+    const fila = nodo("li", caso.estado === "pendiente" ? "fila caso alto" : "fila caso");
     const estado = caso.estado === "pendiente" ? T.estadoPendiente : T.estadoAtendido;
     fila.append(nodo("span", "datos", T.casoLinea({ ...caso, estado })));
     if (caso.estado === "pendiente") {

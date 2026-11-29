@@ -31,7 +31,7 @@ p { margin: 6px 0; }
 .detalle { color: var(--suave); font-size: .85rem; }
 .dia h3::first-letter { text-transform: uppercase; }
 .ejercicio { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--linea); cursor: pointer; }
-.ejercicio input { width: 20px; height: 20px; margin: 0; accent-color: var(--verde); }
+.ejercicio input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--verde); }
 .ejercicio input:checked + .nombre { text-decoration: line-through; color: var(--suave); }
 input { width: 100%; padding: 8px 10px; border: 1px solid #b9b7ae; border-radius: 4px; font: inherit; background: #fff; color: var(--tinta); }
 .rotulo { display: block; font-size: .78rem; color: var(--suave); }
@@ -115,3 +115,9 @@ input { width: 100%; padding: 8px 10px; border: 1px solid #b9b7ae; border-radius
 .calculo { margin-top: 8px; }
 .lista li.alto, .fila.alto { color: #8a3b00; }
 .ejercicio { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+/* Casos de recepción: el texto usa todo el ancho (no la columna angosta de la hora) */
+.fila.caso { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 640px) {
+  .fila.caso { grid-template-columns: minmax(0, 1fr); }
+  .fila.caso .boton { grid-column: 1; justify-self: start; }
+}
