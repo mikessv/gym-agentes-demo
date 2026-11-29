@@ -2,7 +2,8 @@
 import { HORARIO } from "./datos.js";
 import { T } from "./textos.js";
 
-const CLAVE = "gimnasio-demo.apartados";
+export const CLAVE = "gimnasio-demo.apartados";
+const ID_CLASE = /^\d{4}-\d{2}-\d{2}_\d{4}$/;
 
 export function sinAcentos(texto) {
   return String(texto).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -56,6 +57,35 @@ export class Gym {
     return lista;
   }
 
+  // Vuelve a leer el almacén: otra pestaña o la ventana del gimnasio pudo cambiarlo.
+  recargar() {
+    this.apartados = this.#leer();
+  }
+
+  // Lista de apartados de este navegador, para copiarla al espejo del puente.
+  listaApartados() {
+    return [...this.apartados];
+  }
+
+  // La usa el espejo del puente: solo acepta ids con forma de clase.
+  reemplazarApartados(lista) {
+    if (!Array.isArray(lista) || lista.length > 200) return { ok: false };
+    this.apartados = lista.filter((id) => typeof id === "string" && ID_CLASE.test(id));
+    this.#guardar();
+    return { ok: true, total: this.apartados.length };
+  }
+
+  // Lo mismo que muestra la página pública: sin marcas de quién apartó.
+  verClasesPublicas(args = {}) {
+    const respuesta = this.verClases(args);
+    if (!respuesta.ok) return respuesta;
+    return { ...respuesta, clases: respuesta.clases.map(({ apartada, ...publica }) => publica) };
+  }
+
+  idsDisponibles() {
+    return this.#proximas().map((c) => c.id);
+  }
+
   verClases({ dia } = {}) {
     let clases = this.#proximas();
     const pedido = sinAcentos(dia || "");
@@ -93,7 +123,14 @@ export class Gym {
     this.apartados = [...this.apartados, idClase];
     this.#guardar();
     const { dia, hora, nombre } = revision.clase;
-    const recibo = { ok: true, folio: `GD-${idClase.slice(5).replace(/\D/g, "")}`, clase: `${nombre}, ${dia} ${hora}` };
+    const ahora = this.#proximas().find((c) => c.id === idClase);
+    const recibo = {
+      ok: true,
+      folio: `GD-${idClase.slice(5).replace(/\D/g, "")}`,
+      idClase,
+      clase: `${nombre}, ${dia} ${hora}`,
+      lugares_libres: ahora ? ahora.lugares_libres : null,
+    };
     for (const aviso of this.avisos) aviso(recibo);
     return recibo;
   }

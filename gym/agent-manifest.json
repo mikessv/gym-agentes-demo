@@ -71,7 +71,9 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "ver_clases",
-      "apartar_clase"
+      "apartar_clase",
+      "avisar_recepcion",
+      "ver_bandeja"
     ]
   }
 }

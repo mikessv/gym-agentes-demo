@@ -2,7 +2,7 @@
 import { App } from "./app.js";
 import { pedirConfirmacion } from "./dialogo.js";
 import { traducirRuntime } from "./idioma-runtime.js";
-import { detallesDeClase } from "./pagina.js";
+import { detallesDeClase } from "./detalles.js";
 import { T } from "./textos.js";
 
 export class AssistantMount {

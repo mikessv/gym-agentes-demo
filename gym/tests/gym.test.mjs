@@ -8,7 +8,8 @@ import { buildToolTable, runAgent } from "../runtime/runner.js";
 import { TraceBus } from "../runtime/trace.js";
 import { App } from "../app.js";
 import { Gym } from "../gym.js";
-import { registerActions as accionesCompartidas } from "../bridge/bridge-actions.js";
+import { accionApartarCompartida, registerActions as accionesCompartidas } from "../bridge/bridge-actions.js";
+import { Recepcion } from "../recepcion.js";
 import { registerActions } from "../site-actions.js";
 import { ScriptedModel } from "./scripted_model.mjs";
 
@@ -111,12 +112,73 @@ test("apartar pide confirmación: sin diálogo no existe, y negar no cambia nada
   assert.deepEqual(App.page.apartados, ["2026-11-30_1930"]);
 });
 
-test("a otros sitios solo se les comparte la lectura de clases", async () => {
+test("política de lo compartido: la lectura de clases a cualquier sitio, lo demás solo al socio", async () => {
   const actions = await registro(accionesCompartidas);
-  const compartidas = actions.catalog(scope);
-  assert.deepEqual(compartidas.map((a) => [a.name, a.effect, a.availability]), [["ver_clases", "read", "bridge"]]);
-  assert.deepEqual([...actions.entries.values()][0].callerOrigins, ["http://localhost:8101"]);
-  const ajeno = contexto(actions, null, { isTop: false, confirmWebsiteActions: async () => true });
-  const tabla = await buildToolTable(ajeno, network.getAgentSpec("gym"), [], null);
-  assert.deepEqual([...tabla.toolByName.keys()], ["website_ver_clases"]);
+  const porNombre = Object.fromEntries([...actions.entries.values()].map((e) => [e.name, e]));
+  assert.deepEqual(Object.keys(porNombre).sort(), ["apartar_clase", "avisar_recepcion", "ver_clases"]);
+  // Decisión del dueño: solo la lectura de clases es pública.
+  assert.deepEqual(porNombre.ver_clases.callerOrigins, ["*"]);
+  assert.equal(porNombre.ver_clases.effect, "read");
+  for (const nombre of ["apartar_clase", "avisar_recepcion"]) {
+    assert.deepEqual(porNombre[nombre].callerOrigins, ["http://localhost:8101"], nombre);
+    assert.notEqual(porNombre[nombre].effect, "read", nombre);
+    assert.equal(porNombre[nombre].confirmsInWindow, true, nombre);
+  }
+  for (const e of Object.values(porNombre)) {
+    if (e.name !== "ver_clases") assert.ok(!e.callerOrigins.includes("*"), `${e.name} no debe ser público`);
+  }
+});
+
+test("la lectura pública devuelve solo lo que muestra la página: sin apartados, folios ni recepción", async () => {
+  const almacen = memoria();
+  const gym = new Gym({ almacen, ahora: LUNES });
+  gym.apartar({ idClase: "2026-11-30_1930" });
+  const publica = gym.verClasesPublicas();
+  const permitidos = new Set(["id", "dia", "hora", "nombre", "minutos", "cupo", "lugares_libres"]);
+  for (const clase of publica.clases) {
+    assert.deepEqual(Object.keys(clase).filter((k) => !permitidos.has(k)), [], JSON.stringify(clase));
+  }
+  const texto = JSON.stringify(publica);
+  assert.ok(!/folio|GD-|REC-|apartada|socio|recepci/i.test(texto));
+  // Los lugares libres sí reflejan el apartado, como en la página.
+  assert.equal(publica.clases.find((c) => c.id === "2026-11-30_1930").lugares_libres, 8);
+});
+
+test("la escritura compartida rechaza antes de abrir formulario y solo acepta ids reales", async () => {
+  const gym = new Gym({ almacen: memoria(), ahora: LUNES });
+  const definicion = accionApartarCompartida(() => gym);
+  assert.ok(definicion.inputSchema.properties.idClase.enum.includes("2026-11-30_1930"));
+  const lleno = await definicion.execute({ idClase: "2026-12-01_0700" }, { callerOrigin: "http://localhost:8101" });
+  assert.deepEqual(lleno, { ok: false, reason: "Esa clase ya no tiene lugares." });
+  const recibo = gym.apartar({ idClase: "2026-11-30_1930" });
+  assert.equal(recibo.lugares_libres, 8);
+  assert.equal(recibo.idClase, "2026-11-30_1930");
+});
+
+test("el espejo solo acepta mensajes del propio gimnasio y ids con forma de clase", async () => {
+  globalThis.location = { origin: BASE };
+  try {
+    const { recibirEspejo } = await import("../bridge/espejo.js");
+    const gym = new Gym({ almacen: memoria(), ahora: LUNES });
+    const mensaje = { protocolo: "gimnasio-demo-espejo", apartados: ["2026-11-30_1930", "<script>", 5] };
+    assert.equal(recibirEspejo({ origin: "http://localhost:8101", data: mensaje }, gym), false);
+    assert.deepEqual(gym.apartados, []);
+    assert.equal(recibirEspejo({ origin: BASE, data: mensaje }, gym), true);
+    assert.deepEqual(gym.apartados, ["2026-11-30_1930"]);
+  } finally {
+    delete globalThis.location;
+  }
+});
+
+test("recepción: un caso pendiente a la vez, sin datos de salud, y lo cierra una persona", () => {
+  const recepcion = new Recepcion({ almacen: memoria(), ahora: LUNES });
+  assert.equal(recepcion.agregarCaso({ diasSinVenir: 0, motivo: "sin_respuesta" }).ok, false);
+  assert.equal(recepcion.agregarCaso({ diasSinVenir: 5, motivo: "otro" }).ok, false);
+  const caso = recepcion.agregarCaso({ diasSinVenir: 5, motivo: "sin_respuesta", peso: 80 });
+  assert.equal(caso.referencia, "REC-1");
+  assert.ok(!/peso|80/.test(JSON.stringify(recepcion.casos)));
+  assert.equal(recepcion.agregarCaso({ diasSinVenir: 6, motivo: "sin_respuesta" }).ok, false);
+  assert.equal(recepcion.marcarAtendido({ numero: 1 }).ok, true);
+  assert.equal(recepcion.agregarCaso({ diasSinVenir: 6, motivo: "pidio_llamada" }).referencia, "REC-2");
+  assert.deepEqual(recepcion.verBandeja().casos.map((c) => c.estado), ["atendido", "pendiente"]);
 });

@@ -1,14 +1,9 @@
 import { App } from "./app.js";
 import { pedirConfirmacion } from "./dialogo.js";
+import { detallesDeClase } from "./detalles.js";
 import { T } from "./textos.js";
 
-export function detallesDeClase(clase) {
-  return {
-    [T.rotuloClase]: clase.nombre,
-    [T.rotuloCuando]: `${clase.dia}, ${clase.hora}`,
-    [T.rotuloLibres]: clase.lugares_libres,
-  };
-}
+export { detallesDeClase };
 
 function nodo(etiqueta, clase, texto) {
   const el = document.createElement(etiqueta);
@@ -64,6 +59,36 @@ function pintar() {
   }
 }
 
+function pintarRecepcion() {
+  const lista = document.querySelector("#bandeja");
+  const { casos } = App.recepcion.verBandeja();
+  lista.replaceChildren();
+  if (!casos.length) lista.append(nodo("li", "vacio", T.recepcionVacia));
+  for (const caso of [...casos].reverse()) {
+    const fila = nodo("li", caso.estado === "pendiente" ? "fila alto" : "fila");
+    const estado = caso.estado === "pendiente" ? T.estadoPendiente : T.estadoAtendido;
+    fila.append(nodo("span", "datos", T.casoLinea({ ...caso, estado })));
+    if (caso.estado === "pendiente") {
+      const boton = nodo("button", "boton secundario", T.atendido);
+      boton.type = "button";
+      boton.addEventListener("click", () => {
+        App.recepcion.marcarAtendido({ numero: Number(caso.referencia.slice(4)) });
+        pintarRecepcion();
+      });
+      fila.append(boton);
+    }
+    lista.append(fila);
+  }
+}
+
+// La ventana del gimnasio que abre la app del socio guarda en este mismo almacenamiento.
+window.addEventListener("storage", () => {
+  App.page.recargar();
+  App.recepcion.recargar();
+  pintar();
+  pintarRecepcion();
+});
+
 document.documentElement.lang = T.idioma;
 document.title = T.tituloPagina;
 for (const el of document.querySelectorAll("[data-t]")) el.textContent = T[el.dataset.t];
@@ -72,3 +97,4 @@ App.page.suscribir((recibo) => {
   pintar();
 });
 pintar();
+pintarRecepcion();

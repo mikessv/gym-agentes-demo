@@ -34,4 +34,12 @@ export function registerActions(actions) {
     },
     execute: (args) => App.page.apartar(args),
   });
+  // Solo en esta página (no se comparte): la usa Retención para el personal de recepción.
+  actions.register({
+    name: "ver_bandeja",
+    description: "Read the reception inbox: follow-up cases of members who did not answer, with days without coming, reason and status. Changes nothing. Only a person at reception closes a case.",
+    effect: "read",
+    inputSchema: { type: "object", additionalProperties: false, properties: {} },
+    execute: () => App.recepcion.verBandeja(),
+  });
 }

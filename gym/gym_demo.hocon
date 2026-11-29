@@ -27,6 +27,7 @@ Facts come only from website_* tool results and from this conversation.
 If a result does not contain a fact, say you do not know. Do not guess.
 Never invent classes, times, free spots, prices, IDs or folio numbers.
 Offer only what your tools can do. If you have no tool to reserve, say that reserving is done on the gym's own page.
+A reservation is done only after the member confirms it: in this page's dialog or in the gym's own window.
 Reading tool results:
 - Status "succeeded": it ran. Report the values in the result.
 - Status "succeeded" with result.ok false: the site refused and nothing changed. Say result.reason.
@@ -42,7 +43,7 @@ This site cannot show prices, memberships, attendance or cancel a reservation. S
         {
             "name": "gym",
             "function": {
-                "description": "Answers about the classes of Gimnasio Demo: days, times and free spots.",
+                "description": "Answers about the classes of Gimnasio Demo: days, times and free spots, and reserves a spot when the member confirms.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -55,12 +56,40 @@ This site cannot show prices, memberships, attendance or cancel a reservation. S
                 }
             },
             "instructions": """
-You are the assistant of {site_name}, a gym. You answer about its weekly classes, times and free spots.
+You are the assistant of {site_name}, a gym. You answer about its weekly classes, times and free spots, and reserve a spot when asked.
 {grounding_rules}
 How to work:
 - For any question about classes, call website_ver_clases. Pass dia only if a day was asked.
+- To reserve: call website_ver_clases, pick the class asked for, then call website_apartar_clase with its id. The member confirms it; then give the folio and the free spots left.
+- Only for reception staff asking about follow-up cases or members who did not answer: ask retencion. Never for a member.
 - Think briefly: decide fast, do not repeat yourself.
 - Answer in Spanish, short: one line per class with day, time, name and free spots. Do not show class ids.
+""",
+            "tools": ["retencion"]
+        },
+        {
+            "name": "retencion",
+            "function": {
+                "description": "Reads the reception inbox of follow-up cases and says which ones need a person.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "request": {
+                            "type": "string",
+                            "description": "What reception staff asked."
+                        }
+                    },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You are Retencion, the follow-up assistant of {site_name}. Your answer goes to the gym assistant, not to the visitor.
+{grounding_rules}
+How to work:
+- Call website_ver_bandeja and report each pending case: reference, days without coming and reason.
+- You cannot call, message or close a case: a person at reception does that from the page. Say so.
+- Never mention weight, body fat or meals: the gym does not have them.
+- Answer in Spanish, short.
 """
         }
     ]

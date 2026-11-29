@@ -1,5 +1,6 @@
 // La única instancia de la página: la comparten los botones y las acciones del asistente.
 import { Gym } from "./gym.js";
+import { Recepcion } from "./recepcion.js";
 
 function almacenDelNavegador() {
   try {
@@ -11,4 +12,5 @@ function almacenDelNavegador() {
 
 export class App {
   static page = new Gym({ almacen: almacenDelNavegador() });
+  static recepcion = new Recepcion({ almacen: almacenDelNavegador() });
 }
