@@ -64,8 +64,7 @@ input { width: 100%; padding: 8px 10px; border: 1px solid #b9b7ae; border-radius
   --ns-muted: #5b635f;
   margin-top: 12px;
 }
-/* En esta versión se ocultan los paneles del runtime en inglés: ajustes, modo técnico y mapa. */
-#agent-app [data-ns-slot="settings"],
+/* Se ocultan el modo técnico y el mapa del runtime (en inglés). Los ajustes de modelo sí se ven. */
 #agent-app [data-ns-slot="agents"],
 #agent-app .ns-devtoggle,
 #agent-app .ns-title,
@@ -105,3 +104,14 @@ input { width: 100%; padding: 8px 10px; border: 1px solid #b9b7ae; border-radius
   .fila { grid-template-columns: 3.2rem minmax(0, 1fr); }
   .fila .boton { grid-column: 2; justify-self: start; }
 }
+
+.modelo-nota { font-size: .85rem; color: var(--suave, #5b635f); margin: 8px 0 4px; }
+#agent-app [data-ns-slot="settings"] { margin-top: 8px; }
+.ventana { max-width: 520px; margin: 16px auto; }
+.ventana dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+.ventana dd { margin: 0; font-weight: 600; }
+.llamada { border: 2px solid #1f4a3c; border-radius: 12px; padding: 12px; margin: 12px 0; background: #f3f8f5; }
+.llamada .guion { font-style: italic; }
+.calculo { margin-top: 8px; }
+.lista li.alto, .fila.alto { color: #8a3b00; }
+.ejercicio { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }

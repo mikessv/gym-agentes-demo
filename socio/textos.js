@@ -180,4 +180,5 @@ export const T = {
   pasoGymRespuesta: (n) => `El gimnasio respondió con ${n} clases.`,
   pasoVentana: (accion) => `Se abrió la ventana del gimnasio para ${accion}.`,
   pasoVentanaFin: (texto) => `Ventana del gimnasio: ${texto}`,
+  modeloNota: "Modelo de IA: por defecto, el local de esta computadora (Ollama, llama3.2:3b). Para probar con tu propio modelo y tu propia llave (por ejemplo OpenRouter), abre «AI model settings». La llave se queda en este navegador; este sitio no la guarda ni la ve.",
 };

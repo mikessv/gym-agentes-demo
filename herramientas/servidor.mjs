@@ -18,6 +18,7 @@ export const MODELO = "llama3.2:3b";
 const OLLAMA = "http://127.0.0.1:11434/v1/chat/completions";
 const LIMITE_CUERPO = 200_000;
 const MAXIMO_TOKENS = 2048;
+export const PROVEEDORES = "https://openrouter.ai https://api.otari.ai";
 const TIPOS = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -48,7 +49,8 @@ export function cabecerasPara(ruta, { red, aliados }) {
     // El puente (bridge/) queda sin esta política porque otros sitios lo cargan en un marco.
     cabeceras["Content-Security-Policy"] = [
       "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data:",
-      `connect-src 'self' ${otros}`.trim(), `frame-src 'self' ${otros}`.trim(), "worker-src 'self' blob:",
+      // Proveedores con llave propia del visitante (panel «AI model settings»).
+      `connect-src 'self' ${otros} ${PROVEEDORES}`.trim(), `frame-src 'self' ${otros}`.trim(), "worker-src 'self' blob:",
       "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
     ].join("; ");
   }

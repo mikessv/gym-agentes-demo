@@ -4,7 +4,7 @@ import http from "node:http";
 import { once } from "node:events";
 import test, { after } from "node:test";
 import { fileURLToPath } from "node:url";
-import { crearServidor, prepararPeticion } from "../servidor.mjs";
+import { cabecerasPara, crearServidor, prepararPeticion } from "../servidor.mjs";
 
 const PUERTO = 8177;
 const ALIADO = "http://127.0.0.1:8178";
@@ -79,4 +79,12 @@ test("la petición al modelo conserva mensajes y herramientas, y fija los límit
   assert.equal(p.max_tokens, 2048);
   assert.equal(p.otra, undefined);
   assert.equal(prepararPeticion({ model: "llama3.2:3b" }), null);
+});
+
+test("la página puede hablar con el proveedor de la llave propia, pero no enmarcarlo", () => {
+  const csp = cabecerasPara("/index.html", { red: "x", aliados: [] })["Content-Security-Policy"];
+  const parte = (nombre) => csp.split("; ").find((p) => p.startsWith(nombre));
+  assert.match(parte("connect-src"), /https:\/\/openrouter\.ai/);
+  assert.doesNotMatch(parte("frame-src"), /openrouter/);
+  assert.match(parte("script-src"), /^script-src 'self'$/);
 });
