@@ -32,7 +32,7 @@ export const T = {
   ayudaTexto: "Pregunta por tu rutina, tu comida o las clases del gimnasio. Para las clases te pide permiso antes de preguntarle al sitio del gimnasio.",
   ayudaAviso: "El asistente usa un modelo de IA que corre en esta computadora. Tu mensaje, tu rutina y tu comida pueden enviarse a ese modelo. Tu peso y tu grasa, no.",
   estadoConectando: "Conectando el asistente…",
-  estadoListo: "Asistente listo. La primera respuesta puede tardar varios minutos.",
+  estadoListo: "Asistente listo. La primera respuesta puede tardar medio minuto.",
   estadoError: "El asistente no pudo cargar. La página funciona igual sin él.",
   saludo: "Puedo contarte tu rutina y tu comida de hoy, y preguntarle al gimnasio por sus clases si me das permiso.",
   verGimnasio: "Abrir la página del gimnasio",
