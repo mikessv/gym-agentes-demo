@@ -1,5 +1,6 @@
 """Reproduce lo que vio Ángel: varias peticiones seguidas en el chat y la sincronización entre los dos sitios (IA real)."""
 import json
+import os
 import re
 import sys
 import time
@@ -32,6 +33,9 @@ with sync_playwright() as p:
     ctx.route("**/ia/v1/chat/completions", anota)
     ctx.on("page", lambda pg: pg.on("pageerror", lambda e: errores.append(f"{pg.url}: {e}")))
     gym = ctx.new_page(); gym.goto(GYM); gym.wait_for_timeout(1500)
+    # Opcional: niveles del panel del dueño, p. ej. GYM_AUTONOMIA='{"apartar_clase":"rojo"}'
+    if os.environ.get("GYM_AUTONOMIA"):
+        gym.evaluate("n => localStorage.setItem('gimnasio-demo.autonomia', n)", os.environ["GYM_AUTONOMIA"]); gym.reload(); gym.wait_for_timeout(800)
     pag = ctx.new_page(); pag.on("console", lambda m: m.type == "error" and errores.append(m.text[:200]))
     pag.goto(SOCIO); pag.wait_for_selector("#assistant-status:has-text('listo')", timeout=30000)
     for q in PREGUNTAS:

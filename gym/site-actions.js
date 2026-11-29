@@ -1,5 +1,19 @@
 // Acciones que usa el asistente de esta página. Envuelven las mismas funciones que los botones.
 import { App } from "./app.js";
+import { pedirConfirmacion } from "./dialogo.js";
+import { T } from "./textos.js";
+
+// El diálogo del sitio. Las pruebas lo cambian por uno de guion.
+export const Dialogo = { preguntar: (opciones) => pedirConfirmacion(opciones) };
+
+// La regla del dueño se revisa dentro de la acción, no solo en el diálogo: en rojo no hace nada.
+function gobernada(accion, hacer) {
+  return async (args) => {
+    const decision = App.autonomia.decidir(accion);
+    if (!decision.permitido) return { ok: false, reason: decision.reason };
+    return hacer(args, decision);
+  };
+}
 
 export function accionVerClases(fuente, extra = {}) {
   return {
@@ -34,7 +48,7 @@ export function registerActions(actions) {
         hora: { type: "string", maxLength: 12, description: "Only if the member said an hour, such as 19:30." },
       },
     },
-    execute: (args) => App.page.apartar(args),
+    execute: gobernada("apartar_clase", (args) => App.page.apartar(args)),
   });
   actions.register({
     name: "cancelar_clase",
@@ -50,7 +64,7 @@ export function registerActions(actions) {
         hora: { type: "string", maxLength: 12, description: "Only if the visitor said an hour, such as 19:30." },
       },
     },
-    execute: (args) => App.page.cancelar(args),
+    execute: gobernada("cancelar_clase", (args) => App.page.cancelar(args)),
   });
   // Solo en esta página (no se comparte): la usa Retención para el personal de recepción.
   actions.register({
@@ -58,6 +72,12 @@ export function registerActions(actions) {
     description: "Read the reception inbox: follow-up cases of members who did not answer, with days without coming, reason and status. Changes nothing. Only a person at reception closes a case.",
     effect: "read",
     inputSchema: { type: "object", additionalProperties: false, properties: {} },
-    execute: () => App.recepcion.verBandeja(),
+    // Es una lectura: el runtime no pide confirmación, así que el amarillo lo pide aquí.
+    execute: gobernada("ver_bandeja", async (_args, decision) => {
+      if (decision.confirmar && !(await Dialogo.preguntar({ titulo: T.bandejaTitulo, texto: T.bandejaTexto, si: T.bandejaSi, no: T.bandejaNo }))) {
+        return { ok: false, reason: T.autonomiaNoAceptada };
+      }
+      return App.recepcion.verBandeja();
+    }),
   });
 }

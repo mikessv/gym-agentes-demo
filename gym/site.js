@@ -1,6 +1,6 @@
 // Monta el asistente dentro de la página. Si no carga, la página sigue funcionando.
 import { App } from "./app.js";
-import { pedirConfirmacion } from "./dialogo.js";
+import { Dialogo } from "./site-actions.js";
 import { traducirRuntime } from "./idioma-runtime.js";
 import { detallesDeClase } from "./detalles.js";
 import { T } from "./textos.js";
@@ -24,10 +24,14 @@ export class AssistantMount {
       throw new Error("Nothing ran. Each reservation needs its own confirmation: ask for one at a time.");
     }
     if (items.length !== 1 || !propia(items[0])) return AssistantMount.defaultReview(items);
+    // Regla del dueño. En rojo no se muestra diálogo: la acción misma se niega y dice por qué.
+    // En verde, lo reversible pasa sin diálogo; lo irreversible siempre lo confirma la persona.
+    const decision = App.autonomia.decidir(items[0].action);
+    if (!decision.permitido || !decision.confirmar) return true;
     const detalles = AssistantMount.reviewDetails(items[0].action, items[0].arguments);
     if (detalles.refusal) throw new Error(detalles.refusal);
     const palabras = AssistantMount.DIALOGS[items[0].action];
-    return pedirConfirmacion({
+    return Dialogo.preguntar({
       titulo: palabras.title, texto: palabras.sentence, si: palabras.confirm, no: palabras.decline, detalles,
     });
   }

@@ -93,3 +93,11 @@ export function pedirEnVentana({ titulo, explicacion, detalles, si, caller, hace
     cancelar.addEventListener("click", () => terminar(T.ventanaCancelado, { ok: false, reason: T.razonCancelado }));
   });
 }
+
+// Sin botones: lo que pasó cuando el asistente lo hizo solo (verde) o la regla lo impidió (rojo).
+export function avisoEnVentana({ titulo, texto, caller }) {
+  prepararPagina();
+  const caja = nodo("main", "bloque ventana");
+  caja.append(nodo("p", "marca", T.marca), nodo("h1", "", titulo), nodo("p", "", texto), nodo("p", "", T.ventanaSeCierra(hostDe(caller))));
+  document.body.replaceChildren(caja);
+}

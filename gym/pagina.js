@@ -1,4 +1,5 @@
 import { App } from "./app.js";
+import { ACCIONES, NIVELES } from "./autonomia.js";
 import { pedirConfirmacion } from "./dialogo.js";
 import { detallesDeClase } from "./detalles.js";
 import { T } from "./textos.js";
@@ -105,12 +106,42 @@ function pintarRecepcion() {
   }
 }
 
+// Panel del dueño: un selector por acción. Se guarda al cambiarlo.
+function pintarPanel() {
+  const lista = document.querySelector("#panel-autonomia");
+  const niveles = App.autonomia.todas();
+  lista.replaceChildren();
+  for (const [accion, regla] of Object.entries(ACCIONES)) {
+    const fila = nodo("li", `fila caso nivel-${niveles[accion]}`);
+    const etiqueta = nodo("label", "datos");
+    const selector = nodo("select");
+    selector.dataset.accion = accion;
+    selector.setAttribute("aria-label", T.accionesPanel[accion]);
+    for (const nivel of NIVELES) {
+      const opcion = nodo("option", "", T.nivelesPanel[nivel]);
+      opcion.value = nivel;
+      selector.append(opcion);
+    }
+    selector.value = niveles[accion];
+    selector.addEventListener("change", () => {
+      const r = App.autonomia.cambiar(accion, selector.value);
+      document.querySelector("#aviso-panel").textContent = r.ok ? T.panelGuardado(T.accionesPanel[accion], T.nivelesPanel[selector.value]) : r.reason;
+      pintarPanel();
+    });
+    etiqueta.append(nodo("strong", "", T.accionesPanel[accion]));
+    if (regla.irreversible) etiqueta.append(nodo("span", "detalle", T.panelIrreversible));
+    fila.append(etiqueta, selector);
+    lista.append(fila);
+  }
+}
+
 // La ventana del gimnasio que abre la app del socio guarda en este mismo almacenamiento.
 window.addEventListener("storage", () => {
   App.page.recargar();
   App.recepcion.recargar();
   pintar();
   pintarRecepcion();
+  pintarPanel();
 });
 
 document.documentElement.lang = T.idioma;
@@ -122,3 +153,4 @@ App.page.suscribir((recibo) => {
 });
 pintar();
 pintarRecepcion();
+pintarPanel();

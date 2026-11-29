@@ -31,6 +31,15 @@ Si el navegador bloquea ventanas emergentes, la app lo dice: hay que permitirlas
 - Gimnasio: en una clase apartada, **Cancelar apartado** (con su diálogo).
 - Con el chat (socio o gimnasio): `Cancela mi clase de Yoga de mañana`. Solo busca entre las clases apartadas: si hay dos que coinciden, o ninguna, no cancela nada y dice por qué. También acepta el folio (`GD-…`).
 
+### 1c. Panel del dueño (límites de autonomía)
+Gimnasio → «Panel del dueño». Un nivel por acción del asistente: **Apartar un lugar**, **Cancelar un apartado**, **Dejar un caso en recepción**, **Leer la bandeja de recepción**. Se guarda en el almacenamiento del gimnasio y vale para su chat y para la ventana que abre la app del socio.
+- **Verde**: el asistente lo hace solo. Desde la app del socio la ventana del gimnasio se sigue abriendo (el navegador exige el clic en «Abrir»), pero no pide «Confirmar». **Cancelar es irreversible: siempre lo confirma la persona.**
+- **Amarillo** (por defecto, salvo leer la bandeja): pide confirmación.
+- **Rojo**: el asistente se niega y dice por qué; no cambia nada. Los botones de una persona siguen funcionando (en la ventana del gimnasio confirma ella).
+- Cómo se distingue a la persona del asistente: los botones de la app del socio mandan un id de pedido que empieza con `socio-`; el runtime pone uno al azar y el modelo solo elige los argumentos. Pruebas: `gym/tests/autonomia.test.mjs`.
+- Consultar las clases no está en el panel: es la misma información pública de la página.
+- Prueba con el modelo real: `GYM_AUTONOMIA='{"apartar_clase":"rojo"}' py -3 herramientas/conversa_real.py "Apártame un lugar en la clase de yoga de mañana"`.
+
 ### 2. Retención con «Avanzar un día»
 Sección «Reloj de la demo y avisos» del socio. El reloj solo cuenta días sin venir; las clases usan la fecha real.
 1. **Avanzar un día** dos veces → día 2: «Te extrañamos».
@@ -109,7 +118,8 @@ El aviso «No "cruse" block» es intencional: el modelo local recibe menos texto
 - ¿Puede el modelo ver las cifras del cálculo orientativo? Hoy no: solo se muestran en pantalla.
 - Si el socio apaga los avisos, ¿recepción debe enterarse igual? Hoy no se le avisa.
 - ¿Quién paga el modelo al publicar? Y cambiar las direcciones locales por https antes de publicar, con aviso de privacidad.
-- Panel del dueño con límites de autonomía (verde/amarillo/rojo): no se hizo.
+- Panel del dueño: hoy cualquiera que abra la página del gimnasio puede cambiarlo (no hay inicio de sesión). ¿Quién debe poder cambiarlo y con qué acceso?
+- ¿Los niveles por defecto (amarillo para escribir, verde para leer la bandeja) son los que quiere el dueño? ¿«Dejar un caso en recepción» debe contar como irreversible?
 
 ## Origen
 

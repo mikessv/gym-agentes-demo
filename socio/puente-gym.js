@@ -6,6 +6,8 @@ import { T } from "./textos.js";
 
 const PROTOCOLO = "nsdeploy-actions-v1";
 
+// El prefijo «socio-» le dice al gimnasio que el pedido salió de un botón (una persona), no del
+// asistente: el runtime usa ids al azar y el modelo no los elige (gym/autonomia.js).
 function idPedido() {
   const bytes = new Uint8Array(12);
   crypto.getRandomValues(bytes);

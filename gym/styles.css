@@ -125,3 +125,7 @@ input { width: 100%; padding: 8px 10px; border: 1px solid #b9b7ae; border-radius
 /* Clase apartada: «Apartada» y «Cancelar apartado» */
 .fila.con-cancelar { grid-template-columns: 3.4rem minmax(0, 1fr) auto auto; }
 @media (max-width: 640px) { .fila.con-cancelar { grid-template-columns: 3.2rem minmax(0, 1fr); } .fila.con-cancelar .boton { grid-column: 2; } }
+.fila.nivel-verde { border-left: 4px solid #2e7d4f; padding-left: 8px; }
+.fila.nivel-amarillo { border-left: 4px solid #c48a00; padding-left: 8px; }
+.fila.nivel-rojo { border-left: 4px solid #b3261e; padding-left: 8px; }
+.fila.caso .datos { display: flex; flex-direction: column; gap: 2px; }

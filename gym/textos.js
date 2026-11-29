@@ -52,6 +52,23 @@ export const T = {
   estadoError: "El asistente no pudo cargar. La página funciona igual sin él.",
   saludo: "Puedo decirte qué clases hay, a qué hora y cuántos lugares quedan.",
 
+  // Panel del dueño: límites de autonomía del asistente.
+  panelTitulo: "Panel del dueño: qué puede hacer el asistente solo",
+  panelNota: "Vale para el asistente de esta página y para el que llega desde la app del socio. Verde: lo hace solo. Amarillo: pide confirmación. Rojo: solo una persona; el asistente se niega y lo explica, y los botones de una persona siguen funcionando. Lo irreversible (cancelar) siempre lo confirma la persona, aunque esté en verde. Consultar las clases es público y no se limita. Demo sin inicio de sesión del dueño.",
+  accionesPanel: { apartar_clase: "Apartar un lugar", cancelar_clase: "Cancelar un apartado", avisar_recepcion: "Dejar un caso en recepción", ver_bandeja: "Leer la bandeja de recepción" },
+  nivelesPanel: { verde: "Verde: lo hace solo", amarillo: "Amarillo: pide confirmación", rojo: "Rojo: solo una persona" },
+  panelIrreversible: "Irreversible: la persona confirma siempre.",
+  panelGuardado: (accion, nivel) => `Guardado: «${accion}» queda en ${nivel}.`,
+  autonomiaInvalida: "Acción o nivel no reconocido.",
+  autonomiaRoja: (accion) => `Regla del dueño del gimnasio: solo una persona puede «${accion.toLowerCase()}», el asistente no. No se hizo nada. Hazlo tú con los botones de la página o en recepción.`,
+  autonomiaNoAceptada: "La persona no aceptó. No se hizo nada.",
+  bandejaTitulo: "¿Dejar que el asistente lea la bandeja de recepción?",
+  bandejaTexto: "El dueño pidió confirmación para esta lectura. Solo verá referencia, días sin venir, motivo y estado.",
+  bandejaSi: "Sí, que la lea",
+  bandejaNo: "No",
+  ventanaVerde: "Lo hizo el asistente sin pedirte confirmación: el dueño del gimnasio lo permite para esta acción.",
+  ventanaNegada: "No se hizo nada",
+
   // Ventana del gimnasio para lo que pide otro sitio.
   otroSitio: "otro sitio",
   ventanaTitulo: "Confirmación",
