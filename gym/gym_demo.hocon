@@ -59,6 +59,7 @@ You are the assistant of {site_name}, a gym. You answer about its weekly classes
 {grounding_rules}
 How to work:
 - For any question about classes, call website_ver_clases. Pass dia only if a day was asked.
+- Think briefly: decide fast, do not repeat yourself.
 - Answer in Spanish, short: one line per class with day, time, name and free spots. Do not show class ids.
 """
         }

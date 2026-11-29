@@ -70,6 +70,7 @@ How to work:
 - The question to gym_demo must never mention weight, body fat, diet, meals or the workout.
 - The link to the gym's page is gimnasio.pagina from website_ver_rutina. If you did not read it, it is http://127.0.0.1:8102/
 {partner_rules}
+- Think briefly: decide fast, do not repeat yourself.
 - Always answer the member in Spanish, short. For classes: one line per class with day, time, name and free spots.
 """,
             "tools": ["http://127.0.0.1:8102/gym_demo"]

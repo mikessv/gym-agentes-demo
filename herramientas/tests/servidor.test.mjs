@@ -75,8 +75,8 @@ test("la petición al modelo conserva mensajes y herramientas, y fija los límit
   const p = prepararPeticion({ model: "qwen3:4b", messages: mensajes, tools: herramientas, stream: true, max_tokens: 99999, otra: 1 });
   assert.deepEqual(p.messages, mensajes);
   assert.deepEqual(p.tools, herramientas);
-  assert.equal(p.reasoning_effort, "none");
-  assert.equal(p.max_tokens, 700);
+  assert.equal(p.reasoning_effort, undefined);
+  assert.equal(p.max_tokens, 2048);
   assert.equal(p.otra, undefined);
   assert.equal(prepararPeticion({ model: "qwen3:4b" }), null);
 });

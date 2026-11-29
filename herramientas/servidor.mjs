@@ -4,8 +4,9 @@
 //
 // Entrega los archivos del sitio con las cabeceras que pide la guía agentify-website
 // (CORS solo en los archivos públicos) y pasa las llamadas del asistente a Ollama.
-// El paso intermedio fija el modelo y apaga el "razonamiento", que en una computadora
-// modesta tarda más que el límite de 90 s del runtime. No toca mensajes ni respuestas.
+// El paso intermedio fija el modelo y un máximo de tokens. No toca mensajes ni respuestas.
+// No se envía "reasoning_effort: none": con qwen3:4b el razonamiento no se apaga y
+// aparece mezclado en la respuesta. Sin él, Ollama lo separa y el runtime no lo muestra.
 import { appendFileSync } from "node:fs";
 import { readFile, realpath, stat } from "node:fs/promises";
 import http from "node:http";
@@ -16,7 +17,7 @@ import { pathToFileURL } from "node:url";
 export const MODELO = "qwen3:4b";
 const OLLAMA = "http://127.0.0.1:11434/v1/chat/completions";
 const LIMITE_CUERPO = 200_000;
-const MAXIMO_TOKENS = 700;
+const MAXIMO_TOKENS = 2048;
 const TIPOS = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -62,8 +63,6 @@ export function prepararPeticion(cuerpo) {
     messages: cuerpo.messages,
     ...(Array.isArray(cuerpo.tools) ? { tools: cuerpo.tools, tool_choice: "auto" } : {}),
     stream: cuerpo.stream === true,
-    reasoning_effort: "none",
-    temperature: 0.2,
     max_tokens: MAXIMO_TOKENS,
   };
 }
@@ -169,7 +168,7 @@ async function calentar() {
     const r = await fetch(OLLAMA, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model: MODELO, messages: [{ role: "user", content: "hola" }], reasoning_effort: "none", max_tokens: 1 }),
+      body: JSON.stringify({ model: MODELO, messages: [{ role: "user", content: "hola" }], max_tokens: 1 }),
     });
     console.log(r.ok ? "Modelo listo." : `Ollama respondió ${r.status}. ¿Está descargado ${MODELO}?`);
   } catch {
