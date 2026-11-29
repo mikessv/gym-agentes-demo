@@ -20,7 +20,7 @@ function enlaceAlGimnasio() {
 }
 
 // No hay opción de "permitir siempre": así cada pregunta pasa por el filtro y por la persona.
-export function crearPermiso({ privados, anotar }) {
+export function crearPermiso({ privados, anotar, segundosRestantes }) {
   return function pedirPermiso(info) {
     const mensajes = document.querySelector("#ns-msgs");
     const sitio = info.peerLabel || info.peerOrigin;
@@ -47,8 +47,9 @@ export function crearPermiso({ privados, anotar }) {
       nodo("p", "", T.permisoEnvio),
       nodo("blockquote", "permiso-texto", info.requestText),
       nodo("p", "permiso-privado", T.permisoPrivado),
-      acciones,
     );
+    const segundos = segundosRestantes();
+    tarjeta.append(nodo("p", "permiso-plazo", segundos > 0 ? T.permisoPlazo(segundos) : T.permisoVencido), acciones);
     return new Promise((resolver) => {
       const responder = (decision) => {
         const permitido = decision === "allow";

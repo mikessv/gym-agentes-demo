@@ -121,6 +121,7 @@ def modo_guion(navegador):
     preguntar(pagina, PREGUNTA)
     pagina.wait_for_selector(".permiso button.si")
     revisar(pagina.locator(".permiso button").count() == 2, "solo hay Permitir y No permitir")
+    revisar("Responde en menos de" in pagina.inner_text(".permiso"), "la tarjeta avisa el plazo para responder")
     pagina.click(".permiso button.si")
     pagina.wait_for_selector("text=El gimnasio respondió", timeout=30000)
     urls = al_gym(pedidos)

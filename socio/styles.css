@@ -29,7 +29,7 @@ p { margin: 6px 0; }
 .hora { font-variant-numeric: tabular-nums; font-weight: 600; }
 .datos .detalle { display: block; }
 .detalle { color: var(--suave); font-size: .85rem; }
-.dia h3 { text-transform: capitalize; }
+.dia h3::first-letter { text-transform: uppercase; }
 .ejercicio { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--linea); cursor: pointer; }
 .ejercicio input { width: 20px; height: 20px; margin: 0; accent-color: var(--verde); }
 .ejercicio input:checked + .nombre { text-decoration: line-through; color: var(--suave); }
@@ -83,6 +83,7 @@ input { width: 100%; padding: 8px 10px; border: 1px solid #b9b7ae; border-radius
 .permiso-destino { font-size: .8rem; color: var(--suave); }
 .permiso-texto { margin: 6px 0; padding: 8px 10px; background: #fff; border-left: 3px solid #c47a1d; overflow-wrap: anywhere; }
 .permiso-privado { font-size: .85rem; font-weight: 600; color: var(--ambar); }
+.permiso-plazo { font-size: .82rem; color: var(--suave); }
 #agent-app .permiso .ns-consent-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 #agent-app .permiso .ns-consent-actions button { white-space: nowrap; min-height: 40px; }
 #agent-app .permiso .ns-consent-actions button.ghost { color: var(--ambar); border: 1px solid #b9792c; }

@@ -13,7 +13,7 @@ export function normalizar(texto) {
 export function revisarSalida(texto, privados = { numeros: [], textos: [] }) {
   const limpio = normalizar(texto);
   if (TERMINOS.test(limpio)) return { ok: false, motivo: "termino" };
-  for (const numero of privados.numeros) {
+  for (const numero of privados.numeros.map(Number).filter(Number.isFinite)) {
     // Los enteros pequeños se confunden con fechas y horas; ya los cubren las palabras y el signo %.
     if (Number.isInteger(numero) && numero <= 31) continue;
     const patron = String(numero).replace(".", "[.,]");

@@ -41,6 +41,8 @@ export const T = {
   permisoDestino: (host) => `Sitio: ${host}`,
   permisoEnvio: "Se enviará exactamente esto:",
   permisoPrivado: "Tu peso, tu grasa y tu comida no se envían.",
+  permisoPlazo: (segundos) => `Responde en menos de ${segundos} segundos. Después, la consulta ya no se hace y hay que preguntar de nuevo.`,
+  permisoVencido: "Pasó el tiempo para esta consulta: aunque la permitas, no se enviará. Vuelve a preguntar.",
   permitir: "Permitir",
   negar: "No permitir",
   permitido: "Permitido.",
