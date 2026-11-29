@@ -160,6 +160,16 @@ def modo_guion(navegador):
     pagina.click("dialog.confirmacion button:has-text('Apartar mi lugar')")
     pagina.wait_for_selector("#aviso:has-text('Folio GD-')", timeout=5000)
     revisar(pagina.locator(f'button[data-id="{identificador}"]').is_disabled(), "confirmar aparta, muestra folio y bloquea el botón")
+    pagina.click(f'button[data-cancelar="{identificador}"]')
+    pagina.click("dialog.confirmacion button:has-text('No cancelar')")
+    revisar(pagina.locator(f'button[data-id="{identificador}"]').is_disabled(), "negar la cancelación deja el apartado")
+    pagina.click(f'button[data-cancelar="{identificador}"]')
+    pagina.click("dialog.confirmacion button:has-text('Sí, cancelar mi lugar')")
+    pagina.wait_for_selector("#aviso:has-text('Cancelaste')", timeout=5000)
+    revisar(pagina.locator(f'button[data-id="{identificador}"]').is_enabled(), "cancelar en la página libera el lugar")
+    revisar("no se puede cancelar" not in pagina.inner_text("body").lower(), "ya no dice que no se puede cancelar")
+    pagina.click(f'button[data-id="{identificador}"]')
+    pagina.click("dialog.confirmacion button:has-text('Apartar mi lugar')")
     preguntar(pagina, "Apártame un lugar en la siguiente clase")
     pagina.wait_for_selector("dialog.confirmacion")
     revisar(True, "el asistente abre el mismo diálogo antes de apartar")
@@ -193,6 +203,25 @@ def guion_apartar():
                 cuerpo = llamada("website_apartar_clase", {"idClase": libre["id"]})
             else:
                 cuerpo = sse({"content": "[guion] " + json.dumps(resultado, ensure_ascii=False)}, "stop")
+        route.fulfill(status=200, content_type="text/event-stream", body=cuerpo)
+    return responder
+
+
+def guion_cancelar():
+    """Modelo falso: Concierge pide al gym cancelar y el gym cancela la única clase apartada."""
+    def responder(route):
+        mensajes = route.request.post_data_json["messages"]
+        sistema = mensajes[0]["content"]
+        ultimo = mensajes[-1]
+        if "You are Concierge" in sistema:
+            if ultimo["role"] != "tool":
+                cuerpo = llamada("gym_demo", {"request": "Cancela mi clase apartada"})
+            else:
+                cuerpo = sse({"content": "[guion] Gimnasio Demo: " + ultimo["content"][:300]}, "stop")
+        elif ultimo["role"] != "tool":
+            cuerpo = llamada("website_cancelar_clase", {})
+        else:
+            cuerpo = sse({"content": "[guion] " + ultimo["content"][:300]}, "stop")
         route.fulfill(status=200, content_type="text/event-stream", body=cuerpo)
     return responder
 
@@ -268,6 +297,47 @@ def modo_cruzado(navegador):
     bitacora = socio.inner_text("#bitacora")
     revisar("apartar una clase" in bitacora, "la bitácora muestra que el gimnasio apartó en su ventana")
     socio.locator("#assistant").screenshot(path=CAPTURAS / "guion-chat-apartar.png")
+
+    print("Cancelar desde el socio con botones")
+    mias_antes = socio.locator("#mis-clases li").count()
+    with contexto.expect_page() as nueva:
+        socio.locator("#mis-clases li").first.locator("button:has-text('Cancelar')").click()
+    ventana = nueva.value
+    ventana.wait_for_selector("button:has-text('Sí, cancelar mi lugar')", timeout=15000)
+    revisar("libera" in ventana.inner_text("body"), "la ventana del gimnasio pide confirmar la cancelación")
+    ventana.click("button:text-is('Cancelar')")
+    socio.wait_for_selector("#aviso-clases:has-text('No se canceló')", timeout=15000)
+    revisar(socio.locator("#mis-clases li").count() == mias_antes, "cerrar sin confirmar no cancela")
+    with contexto.expect_page() as nueva:
+        socio.locator("#mis-clases li").first.locator("button:has-text('Cancelar')").click()
+    ventana = nueva.value
+    ventana.wait_for_selector("button:has-text('Sí, cancelar mi lugar')", timeout=15000)
+    ventana.click("button:has-text('Sí, cancelar mi lugar')")
+    socio.wait_for_selector("#aviso-clases:has-text('Cancelado en el gimnasio')", timeout=15000)
+    revisar(socio.locator("#mis-clases li").count() == mias_antes - 1, "la clase cancelada sale de «Mis clases»")
+    apartados = gym.evaluate("JSON.parse(localStorage.getItem('gimnasio-demo.apartados') || '[]')")
+    revisar(len(apartados) == 1, f"el gimnasio liberó el lugar: {apartados}")
+    gym.wait_for_timeout(500)
+    revisar(gym.locator("#clases button[data-cancelar]").count() == 1, "la página del gimnasio lo muestra sin recargar")
+
+    print("Cancelar desde el chat (Concierge -> Gym)")
+    contexto.unroute("**/ia/v1/chat/completions")
+    contexto.route("**/ia/v1/chat/completions", guion_cancelar())
+    preguntar(socio, "Cancela mi clase apartada")
+    socio.wait_for_selector(".permiso button.si")
+    socio.click(".permiso button.si")
+    socio.wait_for_selector(".ns-action-window button[data-d='open']", timeout=30000)
+    with contexto.expect_page() as nueva:
+        socio.click(".ns-action-window button[data-d='open']")
+    ventana = nueva.value
+    ventana.wait_for_selector("button:has-text('Sí, cancelar mi lugar')", timeout=15000)
+    ventana.click("button:has-text('Sí, cancelar mi lugar')")
+    socio.wait_for_selector(".ns-inputbar[data-turn-active='false']", timeout=30000)
+    socio.wait_for_timeout(500)
+    apartados = gym.evaluate("JSON.parse(localStorage.getItem('gimnasio-demo.apartados') || '[]')")
+    revisar(apartados == [], f"el chat canceló la última clase en el gimnasio: {apartados}")
+    revisar(socio.locator("#mis-clases li.vacio").count() == 1, "y también salió de «Mis clases» del socio")
+    revisar(gym.locator("#clases button[data-cancelar]").count() == 0, "la página del gimnasio ya no la muestra apartada")
 
     print("Retención con el reloj simulado")
     avanzar = lambda: socio.click("#avanzar-dia")

@@ -65,7 +65,7 @@ export const T = {
   pasoRespuesta: (sitio) => `Respuesta de ${sitio}:`,
   pasoOmitido: "El runtime omitió la llamada por su límite de tiempo (90 s) o de llamadas. Vuelve a preguntar.",
   pasoError: (detalle) => `Algo falló: ${detalle}`,
-  herramientas: { website_ver_rutina: "tu rutina", website_ver_dieta: "tu comida", website_ver_clases: "las clases", website_apartar_clase: "apartar una clase (en la ventana del gimnasio)", website_agregar_comida: "agregar comida", website_cambiar_comida: "cambiar comida", website_quitar_comida: "quitar comida", website_agregar_ejercicio: "agregar ejercicio", website_cambiar_ejercicio: "cambiar ejercicio", website_quitar_ejercicio: "quitar ejercicio", website_calcular_orientativo: "el cálculo orientativo (las cifras se quedan en pantalla)" },
+  herramientas: { website_ver_rutina: "tu rutina", website_ver_dieta: "tu comida", website_ver_clases: "las clases", website_apartar_clase: "apartar una clase (en la ventana del gimnasio)", website_cancelar_clase: "cancelar una clase (en la ventana del gimnasio)", website_agregar_comida: "agregar comida", website_cambiar_comida: "cambiar comida", website_quitar_comida: "quitar comida", website_agregar_ejercicio: "agregar ejercicio", website_cambiar_ejercicio: "cambiar ejercicio", website_quitar_ejercicio: "quitar ejercicio", website_calcular_orientativo: "el cálculo orientativo (las cifras se quedan en pantalla)" },
 
   // Rutina editable.
   agregarEjercicio: "Agregar ejercicio",
@@ -107,7 +107,7 @@ export const T = {
 
   // Clases del gimnasio desde esta app.
   clasesTitulo: "Clases del gimnasio",
-  clasesNota: "Al pulsar, esta página le pregunta al sitio del gimnasio (127.0.0.1:8102). No se envía nada tuyo; se abre un momento una ventana del gimnasio para traer los lugares al día. Para apartar se abre una ventana del propio gimnasio donde confirmas.",
+  clasesNota: "Al pulsar, esta página le pregunta al sitio del gimnasio (127.0.0.1:8102). No se envía nada tuyo; se abre un momento una ventana del gimnasio para traer los lugares al día. Para apartar o cancelar se abre una ventana del propio gimnasio donde confirmas.",
   clasesDia: "Día",
   opcionesDia: { "mañana": "Mañana", hoy: "Hoy", semana: "Toda la semana" },
   consultarClases: "Consultar al gimnasio",
@@ -121,6 +121,10 @@ export const T = {
   noSePudoGym: (detalle) => `No se pudo consultar al gimnasio: ${detalle}`,
   apartadoListo: (clase, folio, libres) => `Apartado en el gimnasio: ${clase}. Folio ${folio}.${libres === null || libres === undefined ? "" : ` El gimnasio dice que quedan ${libres} lugares.`}`,
   apartadoNo: (motivo) => `No se apartó: ${motivo}`,
+  cancelarBoton: "Cancelar",
+  cancelarAccion: "cancelar",
+  canceladoListo: (clase, libres) => `Cancelado en el gimnasio: ${clase}. Tu lugar quedó libre.${libres === null || libres === undefined ? "" : ` El gimnasio dice que quedan ${libres} lugares.`}`,
+  canceladoNo: (motivo) => `No se canceló: ${motivo}`,
   misClasesTitulo: "Mis clases apartadas",
   misClasesVacia: "Todavía no apartas ninguna clase.",
   miClase: (c) => `${c.clase} · folio ${c.folio}`,

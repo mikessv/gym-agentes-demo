@@ -121,3 +121,7 @@ input { width: 100%; padding: 8px 10px; border: 1px solid #b9b7ae; border-radius
   .fila.caso { grid-template-columns: minmax(0, 1fr); }
   .fila.caso .boton { grid-column: 1; justify-self: start; }
 }
+
+/* Clase apartada: «Apartada» y «Cancelar apartado» */
+.fila.con-cancelar { grid-template-columns: 3.4rem minmax(0, 1fr) auto auto; }
+@media (max-width: 640px) { .fila.con-cancelar { grid-template-columns: 3.2rem minmax(0, 1fr); } .fila.con-cancelar .boton { grid-column: 2; } }

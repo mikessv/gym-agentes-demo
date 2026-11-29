@@ -22,6 +22,9 @@ export function normalizarHora(texto) {
 
 const disponibilidad = (n) => (n ? T.disponibles(n) : T.lleno);
 
+/** «2026-11-30_1800» → «GD-11301800». El folio que se entrega al apartar. */
+export const folioDe = (idClase) => `GD-${String(idClase).slice(5).replace(/\D/g, "")}`;
+
 export class Gym {
   constructor({ almacen = null, ahora = () => new Date() } = {}) {
     this.almacen = almacen;
@@ -122,17 +125,23 @@ export class Gym {
     return numero >= 0 ? (c) => c.diaSemana === numero : null;
   }
 
-  // Por código, o por nombre + día y hora. Nunca adivina: si no hay una sola coincidencia, lo dice.
-  resolverClase({ idClase, clase, dia, hora } = {}) {
-    const proximas = this.#proximas();
-    const exacta = proximas.find((c) => c.id === idClase);
+  // Por código o folio, o por nombre + día y hora. Nunca adivina: si no hay una sola coincidencia, lo dice.
+  // Con soloApartadas busca entre los lugares que ya tiene el socio (para cancelar).
+  resolverClase({ idClase, clase, dia, hora } = {}, { soloApartadas = false } = {}) {
+    const textos = soloApartadas ? T.cancelar : T.apartarTextos;
+    const proximas = this.#proximas().filter((c) => !soloApartadas || c.apartada);
+    const exacta = proximas.find((c) => c.id === idClase || folioDe(c.id) === String(idClase || "").toUpperCase());
     if (exacta) return { ok: true, clase: exacta };
-    const texto = sinAcentos(clase || (ID_CLASE.test(idClase || "") ? "" : idClase || ""));
-    if (!texto) return { ok: false, reason: T.errorClase, field: "idClase" };
-    let lista = proximas.filter((c) => {
-      const nombre = sinAcentos(c.nombre);
-      return nombre.includes(texto) || texto.includes(nombre);
-    });
+    if (soloApartadas && !proximas.length) return { ok: false, reason: textos.sinApartados, field: "idClase" };
+    const crudo = clase || (ID_CLASE.test(idClase || "") || /^gd-/i.test(idClase || "") ? "" : idClase || "");
+    const texto = sinAcentos(crudo);
+    if (!texto && !soloApartadas) return { ok: false, reason: T.errorClase, field: "idClase" };
+    let lista = texto
+      ? proximas.filter((c) => {
+        const nombre = sinAcentos(c.nombre);
+        return nombre.includes(texto) || texto.includes(nombre);
+      })
+      : proximas;
     const dicho = dia || texto.split(/[^a-z]+/).find((p) => this.#filtroDia(p));
     if (dicho) {
       const filtro = this.#filtroDia(dicho);
@@ -142,8 +151,8 @@ export class Gym {
     const pedida = normalizarHora(hora);
     if (pedida) lista = lista.filter((c) => c.hora === pedida);
     if (lista.length === 1) return { ok: true, clase: lista[0] };
-    if (!lista.length) return { ok: false, reason: T.errorSinCoincidencia, field: "clase" };
-    return { ok: false, reason: T.errorVarias(lista.slice(0, 4).map((c) => `${c.nombre}, ${c.dia} ${c.hora}`).join("; ")), field: "dia" };
+    if (!lista.length) return { ok: false, reason: textos.sinCoincidencia, field: "clase" };
+    return { ok: false, reason: textos.varias(lista.slice(0, 4).map((c) => `${c.nombre}, ${c.dia} ${c.hora}`).join("; ")), field: "dia" };
   }
 
   // Comprobación sin cambios: la usan el diálogo de confirmación y apartar().
@@ -166,7 +175,32 @@ export class Gym {
     const ahora = this.#proximas().find((c) => c.id === idClase);
     const recibo = {
       ok: true,
-      folio: `GD-${idClase.slice(5).replace(/\D/g, "")}`,
+      folio: folioDe(idClase),
+      idClase,
+      clase: `${nombre}, ${dia} ${hora}`,
+      lugares_libres: ahora ? ahora.lugares_libres : null,
+    };
+    for (const aviso of this.avisos) aviso(recibo);
+    return recibo;
+  }
+
+  // Comprobación sin cambios para cancelar: solo entre los lugares apartados que aún no empiezan.
+  revisarCancelacion(args = {}) {
+    return this.resolverClase(args, { soloApartadas: true });
+  }
+
+  // Libera el lugar. Lo usan el botón de la página, su asistente y la ventana del gimnasio.
+  cancelar(args = {}) {
+    const revision = this.revisarCancelacion(args);
+    if (!revision.ok) return revision;
+    const { id: idClase, nombre, dia, hora } = revision.clase;
+    this.apartados = this.apartados.filter((id) => id !== idClase);
+    this.#guardar();
+    const ahora = this.#proximas().find((c) => c.id === idClase);
+    const recibo = {
+      ok: true,
+      cancelado: true,
+      folio: folioDe(idClase),
       idClase,
       clase: `${nombre}, ${dia} ${hora}`,
       lugares_libres: ahora ? ahora.lugares_libres : null,

@@ -8,11 +8,12 @@ import { T } from "./textos.js";
 export class AssistantMount {
   static DIALOGS = {
     apartar_clase: { title: T.dialogoTitulo, sentence: T.dialogoTexto, confirm: T.dialogoSi, decline: T.dialogoNo },
+    cancelar_clase: { title: T.cancelarTitulo, sentence: T.cancelarTexto, confirm: T.cancelarSi, decline: T.cancelarNo },
   };
 
   static reviewDetails(action, args) {
-    if (action !== "apartar_clase") return {};
-    const revision = App.page.revisarApartado(args);
+    if (!Object.hasOwn(AssistantMount.DIALOGS, action)) return {};
+    const revision = action === "cancelar_clase" ? App.page.revisarCancelacion(args) : App.page.revisarApartado(args);
     return revision.ok ? detallesDeClase(revision.clase) : { refusal: revision.reason };
   }
 

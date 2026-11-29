@@ -8,7 +8,7 @@ import { buildToolTable, runAgent } from "../runtime/runner.js";
 import { TraceBus } from "../runtime/trace.js";
 import { App } from "../app.js";
 import { Gym } from "../gym.js";
-import { accionApartarCompartida, registerActions as accionesCompartidas } from "../bridge/bridge-actions.js";
+import { accionApartarCompartida, accionCancelarCompartida, registerActions as accionesCompartidas } from "../bridge/bridge-actions.js";
 import { Recepcion } from "../recepcion.js";
 import { registerActions } from "../site-actions.js";
 import { ScriptedModel } from "./scripted_model.mjs";
@@ -115,11 +115,11 @@ test("apartar pide confirmación: sin diálogo no existe, y negar no cambia nada
 test("política de lo compartido: la lectura de clases a cualquier sitio, lo demás solo al socio", async () => {
   const actions = await registro(accionesCompartidas);
   const porNombre = Object.fromEntries([...actions.entries.values()].map((e) => [e.name, e]));
-  assert.deepEqual(Object.keys(porNombre).sort(), ["apartar_clase", "avisar_recepcion", "ver_clases"]);
+  assert.deepEqual(Object.keys(porNombre).sort(), ["apartar_clase", "avisar_recepcion", "cancelar_clase", "ver_clases"]);
   // Decisión del dueño: solo la lectura de clases es pública.
   assert.deepEqual(porNombre.ver_clases.callerOrigins, ["*"]);
   assert.equal(porNombre.ver_clases.effect, "read");
-  for (const nombre of ["apartar_clase", "avisar_recepcion"]) {
+  for (const nombre of ["apartar_clase", "cancelar_clase", "avisar_recepcion"]) {
     assert.deepEqual(porNombre[nombre].callerOrigins, ["http://localhost:8101"], nombre);
     assert.notEqual(porNombre[nombre].effect, "read", nombre);
     assert.equal(porNombre[nombre].confirmsInWindow, true, nombre);
@@ -199,4 +199,54 @@ test("apartar por nombre y día: una sola coincidencia o no se aparta nada", () 
   const recibo = gym.apartar({ clase: "Fuerza", dia: "mañana" });
   assert.equal(recibo.ok, true);
   assert.equal(recibo.lugares_libres, 1);
+});
+
+test("cancelar: solo entre las apartadas, una sola coincidencia, libera el lugar y se guarda", () => {
+  const almacen = memoria();
+  const gym = new Gym({ almacen, ahora: () => new Date(2026, 10, 29, 5, 0) }); // domingo
+  assert.equal(gym.cancelar({ clase: "yoga" }).reason, "No tienes ninguna clase apartada que aún no empiece. No se canceló nada.");
+  gym.apartar({ clase: "yoga", dia: "mañana" }); // lunes 19:30
+  gym.apartar({ clase: "yoga", dia: "viernes" });
+  gym.apartar({ clase: "Fuerza", dia: "mañana" });
+  const antes = gym.verClases({ dia: "mañana" }).clases.find((c) => c.nombre === "Yoga").lugares_libres;
+  // Dos yogas apartados: no adivina.
+  assert.match(gym.cancelar({ clase: "Yoga" }).reason, /varias.*No se canceló nada/);
+  // Una clase que no apartó no se cancela, aunque exista.
+  assert.equal(gym.cancelar({ clase: "Funcional", dia: "lunes" }).ok, false);
+  assert.equal(gym.cancelar({ clase: "yoga", dia: "mañana", hora: "07:00" }).ok, false, "otra hora no cancela la de las 19:30");
+  assert.equal(gym.apartados.length, 3, "nada cambió");
+  const recibo = gym.cancelar({ clase: "yoga", dia: "mañana" });
+  assert.equal(recibo.ok, true);
+  assert.equal(recibo.cancelado, true);
+  assert.equal(recibo.folio, "GD-11301930");
+  assert.equal(recibo.lugares_libres, antes + 1);
+  // Por folio también, y queda guardado para la página.
+  assert.equal(gym.cancelar({ idClase: "gd-12040700" }).ok, true);
+  assert.deepEqual(new Gym({ almacen, ahora: () => new Date(2026, 10, 29, 5, 0) }).listaApartados(), ["2026-11-30_1800"]);
+  // La única que queda sí se puede cancelar sin decir cuál.
+  assert.equal(gym.cancelar({}).clase.startsWith("Fuerza"), true);
+});
+
+test("el asistente del gym cancela con confirmación: negar no cambia nada", async () => {
+  App.page.apartados = [];
+  App.page.apartar({ idClase: "2026-11-30_1930" });
+  const actions = await registro(registerActions);
+  const llamada = { tool: "website_cancelar_clase", arguments: { clase: "Yoga", dia: "hoy" } };
+  const negado = new ScriptedModel([llamada, { text: "no" }]);
+  await runAgent(contexto(actions, negado, { confirmWebsiteActions: async () => false }), "gym", "cancela", null, []);
+  assert.equal(negado.toolResults(1)[0].status, "cancelled");
+  assert.deepEqual(App.page.apartados, ["2026-11-30_1930"]);
+  const aceptado = new ScriptedModel([llamada, { text: "si" }]);
+  await runAgent(contexto(actions, aceptado, { confirmWebsiteActions: async () => true }), "gym", "cancela", null, []);
+  assert.equal(aceptado.toolResults(1)[0].result.ok, true);
+  assert.deepEqual(App.page.apartados, []);
+});
+
+test("la cancelación compartida rechaza antes de abrir la ventana si no hay una sola apartada", async () => {
+  const gym = new Gym({ almacen: memoria(), ahora: LUNES });
+  const definicion = accionCancelarCompartida(() => gym);
+  assert.equal((await definicion.execute({ clase: "Yoga", dia: "hoy" }, { callerOrigin: "http://localhost:8101" })).ok, false);
+  gym.apartar({ idClase: "2026-11-30_1930" });
+  assert.equal((await definicion.execute({ clase: "Pilates" }, { callerOrigin: "http://localhost:8101" })).ok, false);
+  assert.deepEqual(gym.listaApartados(), ["2026-11-30_1930"]);
 });

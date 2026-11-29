@@ -27,7 +27,7 @@ with sync_playwright() as p:
     errores = []
     capturas = []
     def anota(ruta):
-        capturas.append(json.loads(ruta.request.post_data)); Path(__file__).resolve().parent.parent / "capturas" / "peticiones.json".write_text(json.dumps(capturas, ensure_ascii=False), encoding="utf-8")
+        capturas.append(json.loads(ruta.request.post_data)); (Path(__file__).resolve().parent.parent / "capturas" / "peticiones.json").write_text(json.dumps(capturas, ensure_ascii=False), encoding="utf-8")
         ruta.continue_()
     ctx.route("**/ia/v1/chat/completions", anota)
     ctx.on("page", lambda pg: pg.on("pageerror", lambda e: errores.append(f"{pg.url}: {e}")))
@@ -48,7 +48,7 @@ with sync_playwright() as p:
                 print("   (pulsado «Abrir Gimnasio Demo»)"); abrir.last.click(); pag.wait_for_timeout(1500)
             for v in ctx.pages:
                 if v not in (gym, pag) and not v.is_closed():
-                    b = v.get_by_role("button", name=re.compile(r"^(Apartar|Confirmar|Dejar)"))
+                    b = v.get_by_role("button", name=re.compile(r"^(Apartar|Confirmar|Dejar|Sí, cancelar)"))
                     if b.count():
                         print("   (ventana del gym:", v.locator("body").inner_text()[:160].replace("\n", " "), ")")
                         b.first.click()

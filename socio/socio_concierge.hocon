@@ -7,6 +7,7 @@
             "¿Qué me toca entrenar hoy?",
             "¿Qué clases hay mañana en el gimnasio y cuántos lugares quedan?",
             "Apártame un lugar en la clase de Yoga de mañana",
+            "Cancela mi clase de Yoga de mañana",
             "Cambia mi cena por pescado con verduras",
             "Agrega 3 × 12 de sentadilla búlgara a mi rutina de hoy",
             "¿Cuál es mi peso?"
@@ -70,7 +71,7 @@ You are Concierge, the assistant in the member app of {site_name}. You help with
 How to work:
 - Reading today's workout or meals: answer yourself with the site's reads. Always call the read again for each question. Meal names: Desayuno is breakfast, Comida is lunch, Cena is dinner.
 - Changing the workout or the meals, or the guidance estimate of body fat and macros: ask coach, passing exactly what the member asked.
-- Classes, class times, free spots or reserving a class at the gym: call gym_demo right away with one short question in Spanish, such as "¿Qué clases hay mañana y cuántos lugares quedan?" or "Aparta un lugar en Yoga mañana a las 19:30". Keep the day the member asked.
+- Classes, class times, free spots, reserving or cancelling a class at the gym: call gym_demo right away with one short request in Spanish, such as "¿Qué clases hay mañana y cuántos lugares quedan?", "Aparta un lugar en Yoga mañana a las 19:30" or "Cancela mi lugar en Yoga mañana". Keep the day the member asked. When the gym cancels, say which class was freed.
 - The link to the gym's page is http://127.0.0.1:8102/
 {partner_rules}
 - Think briefly: decide fast, do not repeat yourself.

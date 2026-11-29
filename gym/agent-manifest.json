@@ -13,6 +13,7 @@
         "¿Qué clases hay mañana y cuántos lugares quedan?",
         "¿Cuándo hay Yoga esta semana?",
         "Apártame un lugar en la próxima clase de Funcional",
+        "Cancela mi lugar en Yoga del martes",
         "¿Cuánto cuesta la mensualidad?"
       ]
     }
@@ -72,6 +73,7 @@
     "agentTools": [
       "ver_clases",
       "apartar_clase",
+      "cancelar_clase",
       "avisar_recepcion",
       "ver_bandeja"
     ]

@@ -115,3 +115,7 @@ input { width: 100%; padding: 8px 10px; border: 1px solid #b9b7ae; border-radius
 .calculo { margin-top: 8px; }
 .lista li.alto, .fila.alto { color: #8a3b00; }
 .ejercicio { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+
+/* «Mis clases apartadas»: texto y botón Cancelar */
+.fila.mia { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 640px) { .fila.mia .boton { grid-column: auto; } }

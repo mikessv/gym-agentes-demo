@@ -212,12 +212,38 @@ function apartar(clase, selectorAviso) {
   });
 }
 
+// Debe correr dentro del clic: abre la ventana del gimnasio, donde se confirma.
+function cancelar(clase) {
+  bitacora.anotar(T.pasoVentana(`${T.cancelarAccion} ${clase.clase}`), "ajeno");
+  return puente.escribir("cancelar_clase", { idClase: clase.folio }).then(async (r) => {
+    const aviso = $("#aviso-clases");
+    if (r?.ok) {
+      App.page.quitarApartado({ folio: r.folio });
+      aviso.textContent = T.canceladoListo(r.clase, r.lugares_libres);
+      aviso.classList.remove("error");
+      bitacora.anotar(T.pasoVentanaFin(aviso.textContent), "ajeno respuesta");
+      // Se vuelve a leer para ver el lugar libre.
+      const texto = aviso.textContent;
+      pintarClasesGym(await consultarClases($("#clases-dia").value));
+      aviso.textContent = texto;
+    } else {
+      aviso.textContent = T.canceladoNo(r?.reason || T.puenteSinRespuesta);
+      aviso.classList.add("error");
+      bitacora.anotar(T.pasoVentanaFin(aviso.textContent), "alto");
+    }
+  });
+}
+
 function pintarMisClases() {
   const lista = $("#mis-clases");
   lista.replaceChildren();
   const mias = App.page.verMisClases();
   if (!mias.length) lista.append(nodo("li", "vacio", T.misClasesVacia));
-  for (const c of mias) lista.append(nodo("li", "", T.miClase(c)));
+  for (const c of mias) {
+    const fila = nodo("li", "fila mia");
+    fila.append(nodo("span", "datos", T.miClase(c)), boton(T.cancelarBoton, "boton plano", () => cancelar(c)));
+    lista.append(fila);
+  }
 }
 
 // ---- Reloj, avisos y llamada --------------------------------------------------------

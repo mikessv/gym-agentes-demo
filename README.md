@@ -5,7 +5,7 @@ Demo para el Open Agentic Web Challenge. Todos los datos son inventados. El dise
 | Sitio | Dirección | Asistentes | Qué hace |
 |---|---|---|---|
 | App del socio (`socio/`) | http://localhost:8101 | Concierge + Coach | Rutina y comida editables, medidas privadas con cálculo orientativo, clases del gym, reloj de la demo y avisos |
-| Gimnasio (`gym/`) | http://127.0.0.1:8102 | Gym + Retención | Clases de 7 días con cupo, apartar con confirmación, bandeja de recepción |
+| Gimnasio (`gym/`) | http://127.0.0.1:8102 | Gym + Retención | Clases de 7 días con cupo, apartar y cancelar con confirmación, bandeja de recepción |
 
 ## Cómo abrirlo
 
@@ -25,6 +25,11 @@ Requiere Node.js 22 o posterior. No hay dependencias que instalar. Todo el recor
 5. Con el chat: `Apártame un lugar en la clase de Yoga de mañana` → tarjeta de permiso → **Permitir** → en el chat sale «Gimnasio Demo abrirá su propia ventana» → **Abrir** → confirmar en la ventana. El folio queda en «Mis clases apartadas».
 
 Si el navegador bloquea ventanas emergentes, la app lo dice: hay que permitirlas para localhost:8101.
+
+### 1b. Cancelar una clase apartada
+- Socio → «Mis clases apartadas» → **Cancelar** → ventana del gimnasio «¿Cancelar este apartado?» → **Sí, cancelar mi lugar**. La clase sale de la lista y el lugar vuelve a contarse en los dos sitios. **Cancelar** en esa ventana no cambia nada.
+- Gimnasio: en una clase apartada, **Cancelar apartado** (con su diálogo).
+- Con el chat (socio o gimnasio): `Cancela mi clase de Yoga de mañana`. Solo busca entre las clases apartadas: si hay dos que coinciden, o ninguna, no cancela nada y dice por qué. También acepta el folio (`GD-…`).
 
 ### 2. Retención con «Avanzar un día»
 Sección «Reloj de la demo y avisos» del socio. El reloj solo cuenta días sin venir; las clases usan la fecha real.
@@ -52,7 +57,7 @@ Debajo del chat, **⚙ AI model settings** (panel del runtime, en inglés). Por 
 ## Cómo funciona entre sitios (sin servidor de datos)
 
 - **Lectura de clases** (`gym/bridge/bridge-actions.js`, `ver_clases`): abierta a cualquier sitio (`callerOrigins: ["*"]`, decisión del dueño). Devuelve solo lo que muestra la página pública: id, día, hora, clase, minutos, cupo y lugares libres. Corre en un marco oculto del gimnasio.
-- **Escrituras** (`apartar_clase`, `avisar_recepcion`): solo para `http://localhost:8101`. Se confirman en una **ventana del gimnasio** (`gym/bridge/ventana.js`, `confirmsInWindow`), que usa el mismo almacenamiento que la página del gym. Por eso la pestaña del gimnasio se actualiza sola.
+- **Escrituras** (`apartar_clase`, `cancelar_clase`, `avisar_recepcion`): solo para `http://localhost:8101`. Se confirman en una **ventana del gimnasio** (`gym/bridge/ventana.js`, `confirmsInWindow`), que usa el mismo almacenamiento que la página del gym. Por eso la pestaña del gimnasio se actualiza sola.
 - **Espejo** (`gym/bridge/espejo.html`): el marco oculto del gimnasio tiene su propio almacenamiento (partición por sitio). Después de que la persona permite o pulsa un botón, la app carga el espejo; la ventana del gimnasio le manda la lista de apartados y solo acepta mensajes de su propio origen. Así la lectura ve lo mismo que la página.
 - Los botones del socio usan `socio/puente-gym.js`, que habla el mismo protocolo que el runtime (`nsdeploy-actions-v1`), sin modelo.
 

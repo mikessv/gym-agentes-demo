@@ -28,6 +28,22 @@ async function alPulsarApartar(idClase) {
   if (!recibo.ok) aviso.textContent = recibo.reason;
 }
 
+async function alPulsarCancelar(idClase) {
+  const revision = App.page.revisarCancelacion({ idClase });
+  const aviso = document.querySelector("#aviso");
+  if (!revision.ok) {
+    aviso.textContent = revision.reason;
+    return;
+  }
+  const acepta = await pedirConfirmacion({
+    titulo: T.cancelarTitulo, texto: T.cancelarTexto, si: T.cancelarSi, no: T.cancelarNo,
+    detalles: detallesDeClase(revision.clase),
+  });
+  if (!acepta) return;
+  const recibo = App.page.cancelar({ idClase });
+  if (!recibo.ok) aviso.textContent = recibo.reason;
+}
+
 function pintar() {
   const contenedor = document.querySelector("#clases");
   const { clases } = App.page.verClases();
@@ -55,6 +71,14 @@ function pintar() {
     boton.disabled = Boolean(clase.apartada) || clase.lugares_libres < 1;
     boton.addEventListener("click", () => alPulsarApartar(clase.id));
     fila.append(nodo("time", "hora", clase.hora), datos, boton);
+    if (clase.apartada) {
+      const cancelar = nodo("button", "boton plano", T.cancelarBoton);
+      cancelar.type = "button";
+      cancelar.dataset.cancelar = clase.id;
+      cancelar.addEventListener("click", () => alPulsarCancelar(clase.id));
+      fila.append(cancelar);
+      fila.classList.add("con-cancelar");
+    }
     lista.append(fila);
   }
 }
@@ -93,7 +117,7 @@ document.documentElement.lang = T.idioma;
 document.title = T.tituloPagina;
 for (const el of document.querySelectorAll("[data-t]")) el.textContent = T[el.dataset.t];
 App.page.suscribir((recibo) => {
-  document.querySelector("#aviso").textContent = T.folio(recibo.folio, recibo.clase);
+  document.querySelector("#aviso").textContent = recibo.cancelado ? T.canceladoAviso(recibo.clase) : T.folio(recibo.folio, recibo.clase);
   pintar();
 });
 pintar();

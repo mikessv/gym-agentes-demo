@@ -222,6 +222,15 @@ export class Socio {
     return { ok: true };
   }
 
+  // El gimnasio confirmó la cancelación: se quita de «Mis clases». Solo con el folio que devolvió el gym.
+  quitarApartado({ folio } = {}) {
+    if (typeof folio !== "string" || !FOLIO.test(folio)) return { ok: false };
+    const antes = this.estado.misClases.length;
+    this.estado.misClases = this.estado.misClases.filter((c) => c.folio !== folio);
+    this.#guardar();
+    return { ok: true, quitada: this.estado.misClases.length < antes };
+  }
+
   verMisClases() {
     return copia(this.estado.misClases);
   }

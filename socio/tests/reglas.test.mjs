@@ -15,7 +15,7 @@ import { Socio } from "../socio.js";
 import { ScriptedModel } from "./scripted_model.mjs";
 
 // site.js arranca el runtime solo en el navegador; aquí se prueban sus funciones.
-const { apartadoDeResultado, detallesParaConfirmar } = await import("../site.js");
+const { apartadoDeResultado, cancelacionDeResultado, detallesParaConfirmar } = await import("../site.js");
 
 const BASE = "http://localhost:8101";
 const leer = async (nombre) => JSON.parse(await readFile(new URL(`../${nombre}`, import.meta.url), "utf8"));
@@ -190,4 +190,16 @@ test("el asistente cambia comidas y ejercicios aunque mande un código equivocad
   const r = socio.cambiarEjercicio({ ejercicio: "caminata", series: "40 min" });
   assert.equal(r.ejercicios.find((e) => /Caminata/.test(e.nombre)).series, "40 min");
   assert.equal(socio.cambiarEjercicio({ ejercicio: "natación", series: "1" }).ok, false);
+});
+
+test("una cancelación del gimnasio quita la clase de «Mis clases» solo con su folio", () => {
+  const socio = new Socio({ almacen: memoria(), ahora: LUNES });
+  socio.registrarApartado({ folio: "GD-12011930", idClase: "2026-12-01_1930", clase: "Yoga, martes 1 dic 19:30", lugares_libres: 8 });
+  assert.equal(cancelacionDeResultado('{"ok":true,"folio":"GD-12011930"}'), null, "un apartado no es una cancelación");
+  assert.equal(cancelacionDeResultado('{"ok":false,"cancelado":true,"folio":"GD-12011930"}'), null);
+  const r = cancelacionDeResultado('{"status":"succeeded","result":{"ok":true,"cancelado":true,"folio":"GD-12011930","clase":"Yoga"}}');
+  assert.deepEqual(r, { folio: "GD-12011930" });
+  assert.equal(socio.quitarApartado({ folio: "<script>" }).ok, false);
+  assert.equal(socio.quitarApartado(r).quitada, true);
+  assert.deepEqual(socio.verMisClases(), []);
 });

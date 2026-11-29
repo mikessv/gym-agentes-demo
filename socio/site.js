@@ -42,6 +42,14 @@ export function apartadoDeResultado(vista) {
   return folio && clase ? { folio, clase, idClase, lugares_libres: libres === undefined ? null : Number(libres) } : null;
 }
 
+// Una cancelación que hizo el gimnasio en su ventana se quita de «Mis clases».
+export function cancelacionDeResultado(vista) {
+  const texto = String(vista || "");
+  if (!/"ok"\s*:\s*true/.test(texto) || !/"cancelado"\s*:\s*true/.test(texto)) return null;
+  const folio = texto.match(/"folio"\s*:\s*"(GD-\d{6,10})"/)?.[1];
+  return folio ? { folio } : null;
+}
+
 async function arrancar() {
   const estado = document.querySelector("#assistant-status");
   const base = new URL("./", import.meta.url).href;
@@ -60,6 +68,10 @@ async function arrancar() {
       if (detail.kind === "tool" && detail.phase === "end" && detail.tool === "website_apartar_clase") {
         const apartado = apartadoDeResultado(detail.resultPreview);
         if (apartado) App.page.registrarApartado(apartado);
+      }
+      if (detail.kind === "tool" && detail.phase === "end" && detail.tool === "website_cancelar_clase") {
+        const cancelada = cancelacionDeResultado(detail.resultPreview);
+        if (cancelada) App.page.quitarApartado(cancelada);
       }
     });
     engine.onActionConfirm = revisar;
