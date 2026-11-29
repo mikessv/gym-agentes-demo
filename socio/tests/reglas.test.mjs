@@ -170,3 +170,11 @@ test("el resultado del apartado que hizo el asistente del gym se reconoce y se v
   assert.deepEqual(apartadoDeResultado(vista), { folio: "GD-11301930", clase: "Yoga, lunes 30 nov 19:30", idClase: "2026-11-30_1930", lugares_libres: 8 });
   assert.equal(apartadoDeResultado(JSON.stringify({ result: { ok: false, reason: "lleno" } })), null);
 });
+
+test("el asistente puede cambiar una comida por su momento si no tiene el id", () => {
+  const socio = new Socio({ ahora: LUNES });
+  const r = socio.cambiarComida({ momento: "cena", texto: "Pescado con verduras" });
+  assert.equal(r.comidas.find((c) => c.momento === "Cena").texto, "Pescado con verduras");
+  assert.equal(socio.cambiarComida({ momento: "Merienda", texto: "x" }).ok, false);
+  assert.equal(socio.cambiarComida({ id: 1, texto: "Huevo" }).comidas[0].texto, "Huevo");
+});

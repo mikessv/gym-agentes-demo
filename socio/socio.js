@@ -7,6 +7,7 @@ import { T } from "./textos.js";
 const CLAVE = "gimnasio-demo.socio";
 const copia = (dato) => JSON.parse(JSON.stringify(dato));
 const FOLIO = /^GD-\d{6,10}$/;
+const sinAcentos = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 export class Socio {
   constructor({ almacen = null, ahora = () => new Date() } = {}) {
@@ -121,6 +122,15 @@ export class Socio {
     Object.assign(comida, limpia);
     this.#guardar();
     return this.verDieta();
+  }
+
+  // Para el asistente: identifica la comida por id o, si no lo tiene, por su momento («Cena»).
+  cambiarComida({ id, momento, texto } = {}) {
+    if (id !== undefined) return this.guardarComida({ id, texto });
+    const buscado = sinAcentos(momento);
+    const coincide = this.estado.comidas.filter((c) => sinAcentos(c.momento) === buscado);
+    if (coincide.length !== 1) return { ok: false, reason: T.errorNoComida, field: "momento" };
+    return this.guardarComida({ id: coincide[0].id, texto });
   }
 
   agregarComida({ momento, texto } = {}) {

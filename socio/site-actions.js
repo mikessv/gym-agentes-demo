@@ -61,14 +61,14 @@ export function registerActions(actions) {
   });
   actions.register({
     name: "cambiar_comida",
-    description: "Change one meal of the member's plan, only when the member asks. Call website_ver_dieta first and use its id.",
+    description: "Change one meal of the member's plan, only when the member asks. Give the meal's id from website_ver_dieta, or its momento (such as Cena) when you do not have the id, and the new texto.",
     effect: "write",
-    inputSchema: objeto(["id"], {
-      id: { type: "integer", minimum: 1, maximum: 999, description: "Meal id from website_ver_dieta." },
-      momento: { type: "string", maxLength: 30 },
-      texto: { type: "string", maxLength: 120 },
+    inputSchema: objeto(["texto"], {
+      id: { type: "integer", minimum: 1, maximum: 999, description: "Meal id from website_ver_dieta, if you have it." },
+      momento: { type: "string", maxLength: 30, description: "Which meal, such as Desayuno, Comida or Cena." },
+      texto: { type: "string", maxLength: 120, description: "What the member will eat, in Spanish." },
     }),
-    execute: (args) => App.page.guardarComida(args),
+    execute: (args) => App.page.cambiarComida(args),
   });
   actions.register({
     name: "quitar_comida",
