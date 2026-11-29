@@ -10,5 +10,8 @@ export function recibirEspejo(evento, gym) {
 
 if (typeof window !== "undefined") {
   const gym = new Gym({ almacen: almacenPropio() });
-  window.addEventListener("message", (evento) => recibirEspejo(evento, gym));
+  window.addEventListener("message", (evento) => {
+    if (evento.origin !== location.origin) return;
+    recibirEspejo(evento, gym);
+  });
 }
