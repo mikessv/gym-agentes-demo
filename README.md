@@ -1,42 +1,67 @@
 # Gimnasio Demo: dos sitios cuyos asistentes se hablan
 
-Primera vuelta para el Open Agentic Web Challenge. Todos los datos son inventados.
+Demo para el Open Agentic Web Challenge. Todos los datos son inventados. El diseño visual es provisional.
 
-| Sitio | Dirección | Asistente | Qué hace |
+| Sitio | Dirección | Asistentes | Qué hace |
 |---|---|---|---|
-| App del socio (`socio/`) | http://localhost:8101 | Concierge | Rutina de hoy, comida editable, medidas privadas |
-| Gimnasio (`gym/`) | http://127.0.0.1:8102 | Gym | Clases de 7 días con cupo, apartar con confirmación |
+| App del socio (`socio/`) | http://localhost:8101 | Concierge + Coach | Rutina y comida editables, medidas privadas con cálculo orientativo, clases del gym, reloj de la demo y avisos |
+| Gimnasio (`gym/`) | http://127.0.0.1:8102 | Gym + Retención | Clases de 7 días con cupo, apartar con confirmación, bandeja de recepción |
 
 ## Cómo abrirlo
 
-1. Abre Ollama (con el modelo `llama3.2:3b` ya descargado).
-2. Doble clic en `abrir-demo.bat`. Abre dos ventanas con los servidores y las dos páginas.
-3. En la ventana del socio espera «Modelo listo» y pregunta a Concierge:
-   `¿Qué clases hay mañana en el gimnasio y cuántos lugares quedan?`
-4. Para cerrar, cierra las dos ventanas.
+1. Abre Ollama (con `llama3.2:3b` ya descargado).
+2. Doble clic en `abrir-demo.bat`. Abre los dos servidores y las dos páginas.
+3. Deja **las dos pestañas en el mismo navegador**: así se ve que lo que pasa en una cambia la otra.
 
-Requiere Node.js 22 o posterior. No hay dependencias que instalar. Las páginas funcionan aunque Ollama esté cerrado.
+Requiere Node.js 22 o posterior. No hay dependencias que instalar. Todo el recorrido principal funciona con botones aunque Ollama esté cerrado; solo el chat necesita el modelo.
 
-## Cómo funciona
+## Cómo probar cada cosa
 
-1. Concierge decide preguntarle al gimnasio y el sitio del socio muestra una tarjeta de permiso con el texto completo. Antes de «Permitir» no se pide nada al otro sitio.
-2. Con permiso, el navegador carga la red de agentes publicada por el gimnasio y la ejecuta. Su única herramienta compartida es leer las clases (`gym/bridge/bridge-actions.js`).
-3. La respuesta aparece en el chat y, paso a paso, en «Qué hicieron los asistentes».
+### 1. Apartar una clase desde la app del socio
+1. Socio → «Clases del gimnasio» → elige el día → **Consultar al gimnasio**. Sale «Dato del gimnasio a las hh:mm».
+2. Pulsa **Apartar** en una clase. Se abre una **ventana del propio gimnasio** (127.0.0.1:8102) con la clase, el día y los lugares.
+3. **Cancelar** → la app dice «No se apartó». **Apartar mi lugar** → la app muestra folio y lugares que quedan; la lista se vuelve a leer y la clase sale «Apartada».
+4. En la pestaña del gimnasio, sin recargar, la clase aparece «Apartada» y con un lugar menos.
+5. Con el chat: `Apártame un lugar en la clase de Yoga de mañana` → tarjeta de permiso → **Permitir** → en el chat sale «Gimnasio Demo abrirá su propia ventana» → **Abrir** → confirmar en la ventana. El folio queda en «Mis clases apartadas».
 
-Cada botón y cada acción de un asistente llaman a la misma función: `gym/gym.js` y `socio/socio.js`.
+Si el navegador bloquea ventanas emergentes, la app lo dice: hay que permitirlas para localhost:8101.
+
+### 2. Retención con «Avanzar un día»
+Sección «Reloj de la demo y avisos» del socio. El reloj solo cuenta días sin venir; las clases usan la fecha real.
+1. **Avanzar un día** dos veces → día 2: «Te extrañamos».
+2. Una vez más → día 3: segundo aviso con **Ver la clase propuesta** (la lee del gimnasio) y **Apartar**.
+3. Dos veces más → día 5: **llamada entrante** desde +52 000 000 0000 (número ficticio). **Contestar** → la IA dice al inicio que es una IA, con opciones (proponme clase, ya no quiero avisos, colgar).
+4. **No contestar** (o dejarla sonar y avanzar otro día) → se abre la ventana del gimnasio para dejar el caso en recepción → en la pestaña del gym aparece en «Recepción» (REC-n, días sin venir, motivo). Solo una persona lo marca como atendido.
+5. **Fui al gimnasio hoy** o apartar una clase → la escalera vuelve a cero.
+6. Límites: cambia la **Hora del teléfono** a 23:00 en el día 2 → «retenido por el horario de silencio»; vuelve a 10:00 y llega. Máximo 1 aviso para volver por día. Si apagas «Avisos para volver», no llegan ni hay llamada ni recepción. «¿Ya comiste?» (14:00) y «Tu día de hoy» (7:00) solo llegan si los enciendes.
+7. **Reiniciar demo** borra lo del socio en este navegador (no la bandeja ni los apartados del gimnasio).
+
+### 3. Rutina, comida y cálculo
+- Rutina de hoy y comida: editar y **Guardar**, **Agregar**, **Quitar** (pide confirmación; «No» no cambia nada).
+- Con el chat: `Cambia mi cena por pescado con verduras`, `Agrega 3 × 12 de sentadilla búlgara a mi rutina de hoy`, `Quita el desayuno` (sale el mismo diálogo de confirmación).
+- «Mis medidas» → **Calcular (orientativo)**: grasa (fórmula de la Marina de EE. UU.), energía (Mifflin-St Jeor) y macros, con el aviso «No es consejo médico». Coach puede pedir el cálculo, pero el modelo solo recibe «ya se muestra en la página»: las cifras no le llegan.
+
+### 4. Agentes y bitácora
+- Socio: **Concierge** (contesta, pregunta al gimnasio) y **Coach** (cambia rutina y comida, pide el cálculo).
+- Gimnasio: **Gym** (clases y apartar) y **Retención** (lee la bandeja para el personal de recepción; no llama ni cierra casos).
+- «Qué hicieron los asistentes» (socio) muestra cada paso entre sitios: permiso, red cargada, lecturas y la ventana del gimnasio, también cuando se usan los botones.
+
+### 5. Modelo y llave propia (para el jurado)
+Debajo del chat, **⚙ AI model settings** (panel del runtime, en inglés). Por defecto usa el modelo local de esta PC. Ahí se puede pegar una llave propia o «Connect with OpenRouter». La llave se queda en ese navegador; el servidor de la demo solo permite al navegador conectarse a openrouter.ai y api.otari.ai.
+
+## Cómo funciona entre sitios (sin servidor de datos)
+
+- **Lectura de clases** (`gym/bridge/bridge-actions.js`, `ver_clases`): abierta a cualquier sitio (`callerOrigins: ["*"]`, decisión del dueño). Devuelve solo lo que muestra la página pública: id, día, hora, clase, minutos, cupo y lugares libres. Corre en un marco oculto del gimnasio.
+- **Escrituras** (`apartar_clase`, `avisar_recepcion`): solo para `http://localhost:8101`. Se confirman en una **ventana del gimnasio** (`gym/bridge/ventana.js`, `confirmsInWindow`), que usa el mismo almacenamiento que la página del gym. Por eso la pestaña del gimnasio se actualiza sola.
+- **Espejo** (`gym/bridge/espejo.html`): el marco oculto del gimnasio tiene su propio almacenamiento (partición por sitio). Después de que la persona permite o pulsa un botón, la app carga el espejo; la ventana del gimnasio le manda la lista de apartados y solo acepta mensajes de su propio origen. Así la lectura ve lo mismo que la página.
+- Los botones del socio usan `socio/puente-gym.js`, que habla el mismo protocolo que el runtime (`nsdeploy-actions-v1`), sin modelo.
 
 ## Privacidad
 
-- Peso y grasa no tienen ninguna acción: ningún asistente ni modelo los lee.
-- Concierge sí puede leer la comida para contestar al socio. Antes de enviar una pregunta a otro sitio, `socio/privacidad.js` detiene las que mencionan peso, grasa o comida; no hay «permitir siempre».
-- El sitio del socio no comparte ninguna acción con otros sitios.
-- Límite del filtro: compara palabras y cifras. No reconoce, por ejemplo, un peso escrito con letras. La persona ve el texto completo antes de permitir.
-
-## Modelo de IA
-
-`herramientas/servidor.mjs` sirve cada sitio solo en esta computadora y pasa las llamadas a Ollama (`llama3.2:3b`). Solo atiende a las páginas del propio sitio y fija el modelo y el máximo de tokens. En esta PC una pregunta delegada tarda varios minutos, porque `llama3.2:3b` siempre razona antes de contestar. El runtime solo permite consultar a otro sitio durante los primeros 90 s de cada pregunta, contando lo que tarda el modelo en decidir y lo que tarde la persona en pulsar «Permitir». La tarjeta muestra los segundos que quedan; si se pasan, la bitácora lo dice y hay que volver a preguntar.
-
-En la corrida de punta a punta en esta PC (29-nov-2026) la tarjeta salió a los 42 s y la respuesta completa llegó a los 202 s.
+- Peso, grasa y medidas no tienen acción de lectura. Ninguna acción devuelve esas cifras (prueba en `socio/tests/socio.test.mjs`).
+- Antes de preguntar al gimnasio, `socio/privacidad.js` detiene preguntas que mencionen peso, grasa, comida o las cifras guardadas. No hay «permitir siempre».
+- A recepción solo viajan los días sin venir y el motivo. La ventana del gimnasio lo dice.
+- Límite del filtro: compara palabras y cifras; no reconoce, por ejemplo, un peso escrito con letras.
 
 ## Pruebas
 
@@ -44,31 +69,42 @@ En la corrida de punta a punta en esta PC (29-nov-2026) la tarjeta salió a los 
 node --test "gym/tests/*.test.mjs" "socio/tests/*.test.mjs" "herramientas/tests/*.test.mjs"
 ```
 
-Con los dos servidores abiertos (requiere Playwright de Python):
+Con los dos servidores abiertos (Playwright de Python):
 
 ```shell
-py -3 herramientas/revisar_navegador.py guion   # sin IA, con un modelo de guion
+py -3 herramientas/revisar_navegador.py guion   # sin IA: permisos, privacidad, apartar con botones y con chat, retención, recepción, confirmaciones
 py -3 herramientas/revisar_navegador.py real    # con llama3.2:3b
 ```
 
-## Reconstruir las redes de agentes
+Comprobar qué ve cualquier sitio que llame al gimnasio:
 
-Los `.network.json`, `bridge/action-bridge.html` y `.well-known/` se generan desde los `.hocon` y los manifiestos con el script de la guía:
+```shell
+node <agentify-website>/scripts/check_partner.mjs http://127.0.0.1:8102/gym_demo
+```
+
+## Reconstruir las redes de agentes
 
 ```shell
 node <agentify-website>/scripts/build_network.mjs socio/socio_concierge.hocon --manifest socio/agent-manifest.json
 node <agentify-website>/scripts/build_network.mjs gym/gym_demo.hocon --manifest gym/agent-manifest.json
 ```
 
-El aviso «No "cruse" block» es intencional: sin formularios generados el modelo local recibe menos texto.
+El aviso «No "cruse" block» es intencional: el modelo local recibe menos texto.
 
-## Pendiente
+## Límites conocidos
 
-- Coach, notificaciones y avanzar días; asistencias, recepción y Retención.
-- Versión en inglés: `textos.js`, `datos.js`, los `.hocon`, los manifiestos y quitar `idioma-runtime.js`.
-- Antes de publicar: cambiar las direcciones locales por https, decidir quién paga el modelo y publicar el aviso de privacidad.
-- Las clases que ve el socio salen del horario base: el puente no ve lo apartado en el navegador del gimnasio.
-- Están ocultos los ajustes de modelo, el modo técnico y el mapa de agentes del runtime (en inglés).
+- El runtime solo consulta a otro sitio en los primeros 90 s de cada pregunta (incluye pulsar «Permitir»).
+- `llama3.2:3b` es pequeño: a veces no delega bien o contesta de más. El recorrido principal se puede hacer con botones.
+- Lo que se aparta en la página del gimnasio llega a la lectura del socio la siguiente vez que se abre una ventana del gimnasio desde la app.
+- El reloj de la demo vive en la app del socio (simula el teléfono). En un sistema real, la asistencia y la escalera las llevaría el servidor del gimnasio.
+- Los textos del panel de modelo y de la ventana de apartar del runtime están en inglés (no se edita `runtime/`).
+
+## Decisiones pendientes del dueño
+
+- ¿Puede el modelo ver las cifras del cálculo orientativo? Hoy no: solo se muestran en pantalla.
+- Si el socio apaga los avisos, ¿recepción debe enterarse igual? Hoy no se le avisa.
+- ¿Quién paga el modelo al publicar? Y cambiar las direcciones locales por https antes de publicar, con aviso de privacidad.
+- Panel del dueño con límites de autonomía (verde/amarillo/rojo): no se hizo.
 
 ## Origen
 
