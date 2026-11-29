@@ -169,6 +169,181 @@ def modo_guion(navegador):
     contexto.close()
 
     revisar(not errores, f"sin errores en consola: {errores[:5]}")
+    modo_cruzado(navegador)
+
+
+def guion_apartar():
+    """Modelo falso para apartar desde el chat del socio: Concierge pide al gym y el gym aparta."""
+    def responder(route):
+        mensajes = route.request.post_data_json["messages"]
+        sistema = mensajes[0]["content"]
+        ultimo = mensajes[-1]
+        if "You are Concierge" in sistema:
+            if ultimo["role"] != "tool":
+                cuerpo = llamada("gym_demo", {"request": "Aparta un lugar en la primera clase libre de mañana"})
+            else:
+                cuerpo = sse({"content": "[guion] Gimnasio Demo: " + ultimo["content"][:300]}, "stop")
+        elif ultimo["role"] != "tool":
+            cuerpo = llamada("website_ver_clases", {"dia": "mañana"})
+        else:
+            recibo = json.loads(ultimo["content"])
+            resultado = recibo.get("result", {})
+            if "clases" in resultado:
+                libre = next(c for c in resultado["clases"] if c["lugares_libres"] > 0)
+                cuerpo = llamada("website_apartar_clase", {"idClase": libre["id"]})
+            else:
+                cuerpo = sse({"content": "[guion] " + json.dumps(resultado, ensure_ascii=False)}, "stop")
+        route.fulfill(status=200, content_type="text/event-stream", body=cuerpo)
+    return responder
+
+
+def libres_en_gym(gym, identificador):
+    fila = gym.locator(f'button[data-id="{identificador}"]').locator("xpath=..")
+    return fila.inner_text()
+
+
+def modo_cruzado(navegador):
+    """Los dos sitios en el mismo navegador, como los ve una persona."""
+    errores = []
+    contexto = navegador.new_context(viewport={"width": 1280, "height": 900}, locale="es-MX")
+    contexto.on("page", lambda pg: pg.on("pageerror", lambda e: errores.append(str(e))))
+    gym = contexto.new_page()
+    gym.goto(GYM)
+    socio = contexto.new_page()
+    socio.on("console", lambda m: errores.append(m.text) if m.type == "error" else None)
+    socio.goto(SOCIO)
+    socio.wait_for_selector("#assistant-status:has-text('Asistente listo')", timeout=30000)
+
+    print("Apartar desde el socio con botones")
+    socio.select_option("#clases-dia", "semana")
+    socio.click("#consultar-clases")
+    socio.wait_for_selector("#clases-gym li button")
+    revisar("Dato del gimnasio" in socio.inner_text("#aviso-clases"), "el socio ve las clases que devolvió el gimnasio")
+    boton = socio.locator("#clases-gym li button:not([disabled])").first
+    fila_antes = boton.locator("xpath=..").inner_text()
+    with contexto.expect_page() as nueva:
+        boton.click()
+    ventana = nueva.value
+    ventana.wait_for_selector("button:has-text('Apartar mi lugar')", timeout=15000)
+    revisar("localhost:8101" in ventana.inner_text("body"), "la ventana del gimnasio dice qué sitio lo pidió")
+    ventana.screenshot(path=CAPTURAS / "guion-ventana-gym.png")
+    ventana.click("button:has-text('Cancelar')")
+    socio.wait_for_selector("#aviso-clases:has-text('No se apartó')", timeout=15000)
+    revisar(True, "cancelar en la ventana del gimnasio no aparta y el socio lo ve")
+    boton = socio.locator("#clases-gym li button:not([disabled])").first
+    with contexto.expect_page() as nueva:
+        boton.click()
+    ventana = nueva.value
+    ventana.wait_for_selector("button:has-text('Apartar mi lugar')", timeout=15000)
+    ventana.click("button:has-text('Apartar mi lugar')")
+    socio.wait_for_selector("#aviso-clases:has-text('Folio GD-')", timeout=15000)
+    aviso = socio.inner_text("#aviso-clases")
+    revisar("quedan" in aviso, f"el socio ve folio y lugares que dijo el gimnasio: {aviso}")
+    revisar("folio GD-" in socio.inner_text("#mis-clases"), "queda en «Mis clases apartadas»")
+    socio.wait_for_timeout(1500)
+    fila_despues = socio.locator("#clases-gym li", has_text="Apartada").first.inner_text()
+    revisar(fila_antes != fila_despues, f"la lectura del gimnasio ya cuenta el apartado ({fila_antes!r} -> {fila_despues!r})")
+    apartados = gym.evaluate("JSON.parse(localStorage.getItem('gimnasio-demo.apartados') || '[]')")
+    revisar(len(apartados) == 1, f"la reserva quedó en el almacenamiento del gimnasio: {apartados}")
+    revisar(gym.locator(f'button[data-id="{apartados[0]}"]').is_disabled(), "la página del gimnasio la muestra sin recargar")
+    gym.screenshot(path=CAPTURAS / "guion-gym-tras-apartar.png", full_page=True)
+
+    print("Apartar desde el chat (Concierge -> Gym)")
+    contexto.route("**/ia/v1/chat/completions", guion_apartar())
+    preguntar(socio, "Apártame un lugar mañana")
+    socio.wait_for_selector(".permiso button.si")
+    socio.click(".permiso button.si")
+    socio.wait_for_selector(".ns-action-window button[data-d='open']", timeout=30000)
+    revisar("Abrir" in socio.inner_text(".ns-action-window"), "el chat pide abrir la ventana del gimnasio, en español")
+    with contexto.expect_page() as nueva:
+        socio.click(".ns-action-window button[data-d='open']")
+    ventana = nueva.value
+    ventana.wait_for_selector("button:has-text('Apartar mi lugar')", timeout=15000)
+    ventana.click("button:has-text('Apartar mi lugar')")
+    socio.wait_for_selector("text=GD-", timeout=30000)
+    socio.wait_for_selector(".ns-inputbar[data-turn-active='false']", timeout=30000)
+    revisar(socio.locator("#mis-clases li").count() == 2, "el apartado del chat también queda en «Mis clases»")
+    apartados = gym.evaluate("JSON.parse(localStorage.getItem('gimnasio-demo.apartados') || '[]')")
+    revisar(len(apartados) == 2, f"el gimnasio tiene los dos apartados: {apartados}")
+    bitacora = socio.inner_text("#bitacora")
+    revisar("apartar una clase" in bitacora, "la bitácora muestra que el gimnasio apartó en su ventana")
+    socio.locator("#assistant").screenshot(path=CAPTURAS / "guion-chat-apartar.png")
+
+    print("Retención con el reloj simulado")
+    avanzar = lambda: socio.click("#avanzar-dia")
+    avanzar()
+    revisar(socio.locator("#avisos li.vacio").count() == 1, "día 1 sin venir: sin aviso")
+    socio.select_option("#demo-hora", "23")
+    avanzar()
+    revisar("horario de silencio" in socio.inner_text("#avisos"), "día 2 a las 23:00: el aviso se retiene por silencio")
+    socio.select_option("#demo-hora", "10")
+    revisar("Te extrañamos" in socio.inner_text("#avisos"), "al salir del silencio llega el primer aviso")
+    avanzar()
+    revisar("Segundo aviso" in socio.inner_text("#avisos"), "día 3: segundo aviso con propuesta")
+    socio.click("#avisos button:has-text('Ver la clase propuesta')")
+    socio.wait_for_selector("#propuesta:has-text('Propuesta del gimnasio')", timeout=15000)
+    revisar(True, "la propuesta sale de las clases reales del gimnasio")
+    avanzar()
+    avanzar()
+    socio.wait_for_selector("#llamada:not([hidden])")
+    revisar("número ficticio" in socio.inner_text("#llamada"), "día 5: llamada simulada desde el número ficticio")
+    socio.click("#llamada button:has-text('Contestar')")
+    revisar("Soy una inteligencia artificial" in socio.inner_text("#llamada"), "al contestar, dice al inicio que es una IA")
+    socio.screenshot(path=CAPTURAS / "guion-llamada.png", full_page=True)
+    socio.click("#llamada button:has-text('Colgar')")
+    revisar(socio.locator("#llamada[hidden]").count() == 1, "contestar no pasa a recepción")
+    # Segunda vuelta: no contesta.
+    socio.click("#fui-gym")
+    for _ in range(5):
+        avanzar()
+    socio.wait_for_selector("#llamada:not([hidden])")
+    with contexto.expect_page() as nueva:
+        socio.click("#llamada button:has-text('No contestar')")
+    ventana = nueva.value
+    ventana.wait_for_selector("button:has-text('Dejar aviso en recepción')", timeout=15000)
+    texto = ventana.inner_text("body")
+    revisar("peso" in texto and "68" not in texto, "la ventana de recepción dice que no viaja peso ni comida")
+    ventana.click("button:has-text('Dejar aviso en recepción')")
+    socio.wait_for_selector("#aviso-demo:has-text('REC-')", timeout=15000)
+    gym.wait_for_selector("#bandeja li:has-text('REC-')", timeout=5000)
+    bandeja = gym.inner_text("#bandeja")
+    revisar("pendiente" in bandeja and "5 días" in bandeja, f"recepción del gimnasio recibe el caso: {bandeja}")
+    revisar("68" not in bandeja and "Avena" not in bandeja, "la bandeja no tiene peso ni comida")
+    gym.screenshot(path=CAPTURAS / "guion-gym-recepcion.png", full_page=True)
+    gym.click("#bandeja button:has-text('Marcar como atendido')")
+    revisar("atendido" in gym.inner_text("#bandeja"), "una persona de recepción lo marca como atendido")
+
+    print("Apagar avisos y recordatorios opcionales")
+    socio.click("#fui-gym")
+    socio.uncheck("#prefs input[name='avisosRegreso']")
+    avanzar()
+    avanzar()
+    revisar("apagaste los avisos" in socio.inner_text("#avisos"), "con los avisos apagados no llega el del día 2")
+    socio.select_option("#demo-hora", "15")
+    revisar("¿Ya comiste?" not in socio.inner_text("#avisos"), "sin encenderlo no llega «¿Ya comiste?»")
+    socio.check("#prefs input[name='recordarComida']")
+    revisar("¿Ya comiste?" in socio.inner_text("#avisos"), "encendido, llega «¿Ya comiste?»")
+
+    print("Rutina, comida y cálculo con botones")
+    socio.click("#agregar-ejercicio")
+    revisar("Ejercicio nuevo" in socio.inner_html("#rutina"), "se agrega un ejercicio")
+    antes = socio.locator("#rutina li").count()
+    socio.locator("#rutina li").last.locator("button:has-text('Quitar')").click()
+    socio.click("dialog.confirmacion button:has-text('No')")
+    socio.wait_for_timeout(500)
+    revisar(socio.locator("#rutina li").count() == antes, "negar la confirmación no quita")
+    socio.locator("#rutina li").last.locator("button:has-text('Quitar')").click()
+    socio.click("dialog.confirmacion button:has-text('Sí, quitar')")
+    socio.wait_for_timeout(500)
+    revisar(socio.locator("#rutina li").count() == antes - 1, "confirmar quita el ejercicio")
+    socio.click("#calcular")
+    calculo = socio.inner_text("#calculo")
+    revisar("kcal" in calculo and "No es consejo médico" in calculo, "el cálculo orientativo se muestra con su aviso")
+    socio.screenshot(path=CAPTURAS / "guion-socio-completo.png", full_page=True)
+
+    peticiones_gym = []
+    revisar(not errores, f"sin errores en consola (cruzado): {errores[:5]}")
+    contexto.close()
 
 
 def modo_real(navegador):
