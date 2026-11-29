@@ -20,7 +20,7 @@ function enlaceAlGimnasio() {
 }
 
 // No hay opción de "permitir siempre": así cada pregunta pasa por el filtro y por la persona.
-export function crearPermiso({ privados, anotar, segundosRestantes }) {
+export function crearPermiso({ privados, anotar, segundosRestantes, alPermitir }) {
   return function pedirPermiso(info) {
     const mensajes = document.querySelector("#ns-msgs");
     const sitio = info.peerLabel || info.peerOrigin;
@@ -58,6 +58,7 @@ export function crearPermiso({ privados, anotar, segundosRestantes }) {
         acciones.replaceWith(final);
         anotar(permitido ? T.pasoPermitido : T.pasoNegado, permitido ? "" : "alto");
         document.querySelector("#ns-input")?.focus({ preventScroll: true });
+        if (permitido) alPermitir?.();
         resolver(decision);
       };
       const si = nodo("button", "si", T.permitir);

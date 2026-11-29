@@ -1,9 +1,12 @@
-// Reglas de la app del socio. Los botones y el asistente llaman a estas mismas funciones.
+// Reglas de la app del socio. Los botones y los asistentes llaman a estas mismas funciones.
+import { calculoOrientativo } from "./calculo.js";
 import { COMIDAS, GIMNASIO, MEDIDAS, RUTINA } from "./datos.js";
+import * as R from "./retencion.js";
 import { T } from "./textos.js";
 
 const CLAVE = "gimnasio-demo.socio";
 const copia = (dato) => JSON.parse(JSON.stringify(dato));
+const FOLIO = /^GD-\d{6,10}$/;
 
 export class Socio {
   constructor({ almacen = null, ahora = () => new Date() } = {}) {
@@ -11,6 +14,8 @@ export class Socio {
     this.ahora = ahora;
     this.estado = this.#leer();
     this.avisos = [];
+    this.ultimoCalculo = null;
+    this.ultimosRetenidos = [];
   }
 
   suscribir(aviso) {
@@ -26,21 +31,32 @@ export class Socio {
     };
   }
 
+  #texto(valor, maximo) {
+    const t = String(valor ?? "").trim();
+    return t && t.length <= maximo ? t : null;
+  }
+
+  // ---- Rutina de hoy -------------------------------------------------------------
   verRutina() {
     const { clave, corta, dia } = this.#fecha();
     const hechos = this.estado.hechos[clave] || [];
+    const rutina = this.estado.rutina[dia];
     return {
       ok: true,
       hoy: corta,
-      rutina: RUTINA[dia].nombre,
-      ejercicios: RUTINA[dia].ejercicios.map((e) => ({ id: e.id, nombre: e.nombre, series: e.series, hecho: hechos.includes(e.id) })),
-      gimnasio: { ...GIMNASIO },
+      rutina: rutina.nombre,
+      ejercicios: rutina.ejercicios.map((e) => ({ id: e.id, nombre: e.nombre, series: e.series, hecho: hechos.includes(e.id) })),
+      gimnasio: { nombre: GIMNASIO.nombre, pagina: GIMNASIO.pagina },
     };
   }
 
+  ejercicioDeHoy(idEjercicio) {
+    return this.estado.rutina[this.#fecha().dia].ejercicios.find((e) => e.id === idEjercicio) || null;
+  }
+
   marcarEjercicio({ idEjercicio, hecho } = {}) {
-    const { clave, dia } = this.#fecha();
-    if (!RUTINA[dia].ejercicios.some((e) => e.id === idEjercicio)) return { ok: false, reason: T.errorEjercicio, field: "idEjercicio" };
+    const { clave } = this.#fecha();
+    if (!this.ejercicioDeHoy(idEjercicio)) return { ok: false, reason: T.errorEjercicio, field: "idEjercicio" };
     const hechos = new Set(this.estado.hechos[clave] || []);
     if (hecho) hechos.add(idEjercicio);
     else hechos.delete(idEjercicio);
@@ -49,21 +65,58 @@ export class Socio {
     return this.verRutina();
   }
 
+  agregarEjercicio({ nombre, series } = {}) {
+    const lista = this.estado.rutina[this.#fecha().dia].ejercicios;
+    if (lista.length >= 10) return { ok: false, reason: T.errorMaximoEjercicios };
+    const n = this.#texto(nombre, 60);
+    const se = this.#texto(series, 30);
+    if (!n || !se) return { ok: false, reason: T.errorEjercicioTexto, field: "nombre" };
+    let numero = lista.length + 1;
+    while (lista.some((e) => e.id === `e${numero}`)) numero += 1;
+    lista.push({ id: `e${numero}`, nombre: n, series: se });
+    this.#guardar();
+    return this.verRutina();
+  }
+
+  cambiarEjercicio({ idEjercicio, nombre, series } = {}) {
+    const ejercicio = this.ejercicioDeHoy(idEjercicio);
+    if (!ejercicio) return { ok: false, reason: T.errorEjercicio, field: "idEjercicio" };
+    const n = nombre === undefined ? ejercicio.nombre : this.#texto(nombre, 60);
+    const se = series === undefined ? ejercicio.series : this.#texto(series, 30);
+    if (!n || !se) return { ok: false, reason: T.errorEjercicioTexto, field: "nombre" };
+    Object.assign(ejercicio, { nombre: n, series: se });
+    this.#guardar();
+    return this.verRutina();
+  }
+
+  // Irreversible: la página y el asistente piden confirmación antes de llamarla.
+  quitarEjercicio({ idEjercicio } = {}) {
+    const rutina = this.estado.rutina[this.#fecha().dia];
+    if (!rutina.ejercicios.some((e) => e.id === idEjercicio)) return { ok: false, reason: T.errorEjercicio, field: "idEjercicio" };
+    rutina.ejercicios = rutina.ejercicios.filter((e) => e.id !== idEjercicio);
+    this.#guardar();
+    return this.verRutina();
+  }
+
+  // ---- Comida -------------------------------------------------------------------
+  comida(id) {
+    return this.estado.comidas.find((c) => c.id === id) || null;
+  }
+
   verDieta() {
     return { ok: true, hoy: this.#fecha().corta, comidas: copia(this.estado.comidas) };
   }
 
   #limpiarComida(momento, texto) {
-    const m = String(momento ?? "").trim();
-    const t = String(texto ?? "").trim();
-    if (!m || !t || m.length > 30 || t.length > 120) return null;
-    return { momento: m, texto: t };
+    const m = this.#texto(momento, 30);
+    const t = this.#texto(texto, 120);
+    return m && t ? { momento: m, texto: t } : null;
   }
 
   guardarComida({ id, momento, texto } = {}) {
-    const comida = this.estado.comidas.find((c) => c.id === id);
+    const comida = this.comida(id);
     if (!comida) return { ok: false, reason: T.errorNoComida, field: "id" };
-    const limpia = this.#limpiarComida(momento, texto);
+    const limpia = this.#limpiarComida(momento ?? comida.momento, texto ?? comida.texto);
     if (!limpia) return { ok: false, reason: T.errorComida, field: "texto" };
     Object.assign(comida, limpia);
     this.#guardar();
@@ -80,40 +133,184 @@ export class Socio {
     return this.verDieta();
   }
 
+  // Irreversible: con confirmación.
   quitarComida({ id } = {}) {
-    if (!this.estado.comidas.some((c) => c.id === id)) return { ok: false, reason: T.errorNoComida, field: "id" };
+    if (!this.comida(id)) return { ok: false, reason: T.errorNoComida, field: "id" };
     this.estado.comidas = this.estado.comidas.filter((c) => c.id !== id);
     this.#guardar();
     return this.verDieta();
   }
 
+  // ---- Medidas y cálculo orientativo (privados) ----------------------------------
   verMedidas() {
     return { ...this.estado.medidas };
   }
 
-  guardarMedidas({ peso, grasa } = {}) {
-    const p = Number(peso);
-    const g = Number(grasa);
+  guardarMedidas(datos = {}) {
+    const p = Number(datos.peso);
+    const g = Number(datos.grasa);
     if (!(p >= 30 && p <= 300)) return { ok: false, reason: T.errorPeso, field: "peso" };
     if (!(g >= 3 && g <= 70)) return { ok: false, reason: T.errorGrasa, field: "grasa" };
-    this.estado.medidas = { peso: p, grasa: g };
+    const numero = (v) => (v === "" || v === undefined || v === null || !Number.isFinite(Number(v)) ? null : Number(v));
+    const elegir = (v, opciones) => (opciones.includes(v) ? v : null);
+    this.estado.medidas = {
+      peso: p,
+      grasa: g,
+      altura: numero(datos.altura),
+      cintura: numero(datos.cintura),
+      cuello: numero(datos.cuello),
+      cadera: numero(datos.cadera),
+      edad: numero(datos.edad),
+      sexo: elegir(datos.sexo, ["hombre", "mujer"]),
+      actividad: elegir(datos.actividad, ["baja", "ligera", "media", "alta"]),
+      objetivo: elegir(datos.objetivo, ["bajar", "mantener", "subir"]),
+    };
     this.#guardar();
     return { ok: true, ...this.verMedidas() };
   }
 
+  // El resultado se queda en esta página.
+  calcular() {
+    this.ultimoCalculo = calculoOrientativo(this.estado.medidas);
+    for (const aviso of this.avisos) aviso();
+    return this.ultimoCalculo;
+  }
+
+  // Lo que recibe el asistente: si se mostró o qué falta, nunca las cifras.
+  calcularParaAsistente() {
+    const r = this.calcular();
+    return r.ok
+      ? { ok: true, mostrado: true, nota: T.calculoParaAsistente }
+      : { ok: false, reason: T.calculoFaltan(r.faltan.map((f) => T.campos[f] || f).join(", ")) };
+  }
+
   // Lo que nunca debe viajar a otro sitio. Lo usa el filtro de privacidad antes de cada consulta.
   datosPrivados() {
+    const m = this.estado.medidas;
     return {
-      numeros: [this.estado.medidas.peso, this.estado.medidas.grasa],
+      numeros: [m.peso, m.grasa, m.altura, m.cintura, m.cuello, m.cadera].filter((n) => n !== null && n !== undefined),
       textos: this.estado.comidas.map((c) => `${c.momento} ${c.texto}`),
     };
   }
 
+  // ---- Clases apartadas en el gimnasio (solo lo que devolvió el gym) -------------
+  registrarApartado({ folio, idClase, clase, lugares_libres } = {}) {
+    if (typeof folio !== "string" || !FOLIO.test(folio) || typeof clase !== "string") return { ok: false };
+    if (!this.estado.misClases.some((c) => c.folio === folio)) {
+      const libres = Number.isFinite(lugares_libres) ? lugares_libres : null;
+      this.estado.misClases = [...this.estado.misClases, { folio, idClase: String(idClase || ""), clase: clase.slice(0, 80), lugares_libres: libres }].slice(-20);
+    }
+    this.estado.retencion = R.reiniciarEscalera(this.estado.retencion);
+    this.#guardar();
+    return { ok: true };
+  }
+
+  verMisClases() {
+    return copia(this.estado.misClases);
+  }
+
+  // ---- Reloj simulado, avisos y retención ----------------------------------------
+  verRetencion() {
+    return { estado: copia(this.estado.retencion), prefs: { ...this.estado.prefs }, avisos: copia(this.estado.avisosRecibidos) };
+  }
+
+  #entregarAvisos() {
+    const { entregar, retenidos } = R.evaluarAvisos(this.estado.retencion, this.estado.prefs);
+    if (entregar.length) {
+      this.estado.retencion = R.registrarEntrega(this.estado.retencion, entregar);
+      for (const a of entregar) this.estado.avisosRecibidos.unshift({ dia: this.estado.retencion.dia, tipo: a.tipo });
+      this.estado.avisosRecibidos = this.estado.avisosRecibidos.slice(0, 30);
+    }
+    this.ultimosRetenidos = retenidos;
+    return { entregar, retenidos };
+  }
+
+  avanzarDia() {
+    this.estado.retencion = R.avanzarDia(this.estado.retencion);
+    const r = this.#entregarAvisos();
+    this.#guardar();
+    return r;
+  }
+
+  cambiarHora(hora) {
+    this.estado.retencion = R.cambiarHora(this.estado.retencion, hora);
+    const r = this.#entregarAvisos();
+    this.#guardar();
+    return r;
+  }
+
+  registrarAsistencia() {
+    this.estado.retencion = R.reiniciarEscalera(this.estado.retencion);
+    this.#guardar();
+    return { ok: true };
+  }
+
+  contestarLlamada(contesto) {
+    this.estado.retencion = R.contestarLlamada(this.estado.retencion, contesto);
+    this.#guardar();
+    return { ok: true, llamada: this.estado.retencion.llamada };
+  }
+
+  debeIrARecepcion() {
+    return R.debeIrARecepcion(this.estado.retencion, this.estado.prefs);
+  }
+
+  marcarRecepcion(referencia) {
+    this.estado.retencion = R.marcarRecepcion(this.estado.retencion, String(referencia).slice(0, 20));
+    this.#guardar();
+  }
+
+  guardarPreferencias(prefs = {}) {
+    const hora = (v, base) => (v !== undefined && v !== "" && Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 23 ? Number(v) : base);
+    const si = (v, base) => (v === undefined ? base : Boolean(v));
+    const actual = this.estado.prefs;
+    this.estado.prefs = {
+      avisosRegreso: si(prefs.avisosRegreso, actual.avisosRegreso),
+      recordarComida: si(prefs.recordarComida, actual.recordarComida),
+      resumenDia: si(prefs.resumenDia, actual.resumenDia),
+      silencioDesde: hora(prefs.silencioDesde, actual.silencioDesde),
+      silencioHasta: hora(prefs.silencioHasta, actual.silencioHasta),
+    };
+    // Encender un recordatorio puede entregar el de hoy si ya es la hora.
+    this.#entregarAvisos();
+    this.#guardar();
+    return { ok: true, ...this.estado.prefs };
+  }
+
+  // Borra todo lo de la demo en este navegador.
+  reiniciarDemo() {
+    try {
+      this.almacen?.removeItem?.(CLAVE);
+    } catch {
+      // Sin almacenamiento no hay nada que borrar.
+    }
+    this.estado = this.#leer();
+    this.ultimoCalculo = null;
+    this.#guardar();
+  }
+
   #leer() {
-    const base = { hechos: {}, comidas: copia(COMIDAS), medidas: { ...MEDIDAS } };
+    const base = {
+      hechos: {},
+      comidas: copia(COMIDAS),
+      medidas: { ...MEDIDAS },
+      rutina: copia(RUTINA),
+      misClases: [],
+      retencion: copia(R.ESTADO_BASE),
+      prefs: { ...R.PREFS_BASE },
+      avisosRecibidos: [],
+    };
     try {
       const guardado = JSON.parse(this.almacen?.getItem(CLAVE) || "null");
-      if (guardado && Array.isArray(guardado.comidas) && guardado.medidas && guardado.hechos) return guardado;
+      if (guardado && Array.isArray(guardado.comidas) && guardado.medidas && guardado.hechos) {
+        const unido = { ...base, ...guardado };
+        if (!Array.isArray(unido.rutina) || unido.rutina.length !== 7) unido.rutina = base.rutina;
+        unido.retencion = { ...base.retencion, ...unido.retencion };
+        unido.prefs = { ...base.prefs, ...unido.prefs };
+        if (!Array.isArray(unido.misClases)) unido.misClases = [];
+        if (!Array.isArray(unido.avisosRecibidos)) unido.avisosRecibidos = [];
+        return unido;
+      }
     } catch {
       // Datos dañados o almacenamiento bloqueado: se empieza con los de ejemplo.
     }

@@ -7,6 +7,9 @@ const FIJOS = {
   "Planning your request…": "Pensando…",
   "Update received; adjusting the plan…": "Recibido, ajustando…",
   "Applying your latest guidance…": "Aplicando tu indicación…",
+  "Cancel": "Cancelar",
+  "✕ Cancelled": "✕ Cancelado",
+  "Your browser blocked the window. Allow pop-ups for this page, then click again.": "El navegador bloqueó la ventana. Permite ventanas emergentes para esta página y vuelve a pulsar.",
 };
 
 const PATRONES = [
@@ -21,6 +24,12 @@ const PATRONES = [
   [/^LLM configured — awaiting verification$/, "Modelo local configurado"],
   [/^LLM ERROR — not verified$/, "El modelo no respondió"],
   [/^LLM active.*$/, "Modelo activo"],
+  [/^(.+) will open its own window, so you can check and finish this there\.$/, "$1 abrirá su propia ventana: ahí revisas y confirmas."],
+  [/^Opens on (.+)$/, "Se abre en $1"],
+  [/^Open (.+)$/, "Abrir $1"],
+  [/^✓ Opened (.+)$/, "✓ Se abrió $1"],
+  [/^Waiting for you to open (.+)…$/, "Esperando a que abras $1…"],
+  [/^Waiting for (.+)…$/, "Esperando a $1…"],
 ];
 
 export function traducir(texto) {
@@ -32,7 +41,7 @@ export function traducir(texto) {
   return null;
 }
 
-const ZONAS = ".ns-llmbadge, #ns-send, #ns-newchat, .ns-turn-status-text";
+const ZONAS = ".ns-llmbadge, #ns-send, #ns-newchat, .ns-turn-status-text, .ns-action-window .ns-consent-title, .ns-action-window .ns-consent-sub, .ns-action-window button, .ns-action-window .ns-consent-done";
 const GUIAS = {
   "Type a request…": "Escribe tu pregunta…",
   "Add guidance while the agents work…": "Puedes añadir una indicación…",

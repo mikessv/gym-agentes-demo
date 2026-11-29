@@ -16,10 +16,49 @@
   </header>
   <main class="columnas">
     <div class="principal">
+      <section class="bloque" aria-labelledby="titulo-demo">
+        <h2 id="titulo-demo" data-t="demoTitulo"></h2>
+        <p class="nota" data-t="demoNota"></p>
+        <p id="demo-dia" class="estado"></p>
+        <div class="botones">
+          <label><span class="rotulo" data-t="hora"></span> <select id="demo-hora"></select></label>
+          <button id="avanzar-dia" type="button" class="boton" data-t="avanzarDia"></button>
+          <button id="fui-gym" type="button" class="boton secundario" data-t="fuiAlGym"></button>
+          <button id="reiniciar-demo" type="button" class="boton plano" data-t="reiniciarDemo"></button>
+        </div>
+        <div id="llamada" class="llamada" hidden></div>
+        <p id="aviso-demo" class="aviso" role="status"></p>
+        <h3 data-t="avisosTitulo"></h3>
+        <ul id="avisos" class="lista" aria-live="polite"></ul>
+        <div id="propuesta"></div>
+        <h3 data-t="prefsTitulo"></h3>
+        <form id="prefs" class="medidas">
+          <label><input type="checkbox" name="avisosRegreso"> <span data-t="prefRegreso"></span></label>
+          <label><input type="checkbox" name="recordarComida"> <span data-t="prefComida"></span></label>
+          <label><input type="checkbox" name="resumenDia"> <span data-t="prefResumen"></span></label>
+          <label><span class="rotulo" data-t="silencioDesde"></span> <select name="silencioDesde"></select></label>
+          <label><span class="rotulo" data-t="silencioHasta"></span> <select name="silencioHasta"></select></label>
+        </form>
+      </section>
+      <section class="bloque" aria-labelledby="titulo-clases">
+        <h2 id="titulo-clases" data-t="clasesTitulo"></h2>
+        <p class="nota" data-t="clasesNota"></p>
+        <div class="botones">
+          <label><span class="rotulo" data-t="clasesDia"></span> <select id="clases-dia"></select></label>
+          <button id="consultar-clases" type="button" class="boton secundario" data-t="consultarClases"></button>
+        </div>
+        <p id="aviso-clases" class="aviso" role="status"></p>
+        <ul id="clases-gym" class="lista"></ul>
+        <h3 data-t="misClasesTitulo"></h3>
+        <ul id="mis-clases" class="lista"></ul>
+      </section>
       <section class="bloque" aria-labelledby="titulo-rutina">
         <h1 id="titulo-rutina" data-t="rutinaTitulo"></h1>
         <p id="rutina-dia" class="nota"></p>
+        <p class="nota" data-t="rutinaNota"></p>
         <ul id="rutina" class="lista"></ul>
+        <button id="agregar-ejercicio" type="button" class="boton secundario" data-t="agregarEjercicio"></button>
+        <p id="aviso-rutina" class="aviso" role="status"></p>
       </section>
       <section class="bloque" aria-labelledby="titulo-comida">
         <h2 id="titulo-comida" data-t="dietaTitulo"></h2>
@@ -34,9 +73,19 @@
         <form id="medidas" class="medidas" novalidate>
           <label><span class="rotulo" data-t="peso"></span><input name="peso" inputmode="decimal" autocomplete="off"></label>
           <label><span class="rotulo" data-t="grasa"></span><input name="grasa" inputmode="decimal" autocomplete="off"></label>
+          <label><span class="rotulo" data-t="altura"></span><input name="altura" inputmode="decimal" autocomplete="off"></label>
+          <label><span class="rotulo" data-t="cintura"></span><input name="cintura" inputmode="decimal" autocomplete="off"></label>
+          <label><span class="rotulo" data-t="cuello"></span><input name="cuello" inputmode="decimal" autocomplete="off"></label>
+          <label><span class="rotulo" data-t="cadera"></span><input name="cadera" inputmode="decimal" autocomplete="off"></label>
+          <label><span class="rotulo" data-t="edad"></span><input name="edad" inputmode="numeric" autocomplete="off"></label>
+          <label><span class="rotulo" data-t="sexo"></span><select name="sexo"></select></label>
+          <label><span class="rotulo" data-t="actividad"></span><select name="actividad"></select></label>
+          <label><span class="rotulo" data-t="objetivo"></span><select name="objetivo"></select></label>
           <button class="boton secundario" data-t="guardar"></button>
         </form>
         <p id="aviso-medidas" class="aviso" role="status"></p>
+        <button id="calcular" type="button" class="boton secundario" data-t="calcularBoton"></button>
+        <div id="calculo" class="calculo" aria-live="polite"></div>
       </section>
     </div>
     <section id="assistant" class="assistant bloque" aria-labelledby="assistant-heading">

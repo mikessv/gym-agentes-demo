@@ -1,5 +1,10 @@
 // Datos inventados de un socio ficticio. La posición de la rutina es el día de la semana: 0 = domingo.
-export const GIMNASIO = { nombre: "Gimnasio Demo", pagina: "http://127.0.0.1:8102/" };
+export const GIMNASIO = {
+  nombre: "Gimnasio Demo",
+  pagina: "http://127.0.0.1:8102/",
+  puente: "http://127.0.0.1:8102/bridge/action-bridge.html",
+  espejo: "http://127.0.0.1:8102/bridge/espejo.html",
+};
 
 const e = (id, nombre, series) => ({ id, nombre, series });
 
@@ -19,4 +24,5 @@ export const COMIDAS = [
   { id: 3, momento: "Cena", texto: "Yogur natural con fresas" },
 ];
 
-export const MEDIDAS = { peso: 68.5, grasa: 22.4 };
+// Medidas de ejemplo de un socio ficticio.
+export const MEDIDAS = { peso: 68.5, grasa: 22.4, altura: 170, cintura: 82, cuello: 37, cadera: null, edad: 29, sexo: "hombre", actividad: "media", objetivo: "mantener" };

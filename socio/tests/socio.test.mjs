@@ -47,7 +47,8 @@ async function preguntar(decision) {
 
 test("la red es válida, nombra a su aliado y no permite otros", () => {
   assert.deepEqual(validateNetwork(network).errors, []);
-  assert.deepEqual(network.getAgentSpec("concierge").tools, [PARTNER]);
+  assert.deepEqual(network.getAgentSpec("concierge").tools, ["coach", PARTNER]);
+  assert.deepEqual(network.getAgentSpec("coach").tools ?? [], []);
   assert.equal(config.link_labels[PARTNER], "Gimnasio Demo");
   assert.deepEqual(manifest.allowed_peers, ["http://127.0.0.1:8102"]);
   assert.equal(manifest.peer_policy.mode, "closed");
@@ -58,15 +59,22 @@ test("este sitio no comparte ninguna acción con otros", async () => {
   assert.equal(puente.actions.module, undefined);
 });
 
-test("ninguna acción del asistente entrega peso ni grasa", async () => {
+test("ninguna acción del asistente entrega peso, grasa ni medidas", async () => {
   const actions = await registro();
-  assert.deepEqual(manifest.actions.agentTools, ["ver_rutina", "ver_dieta"]);
+  const ejemplo = {
+    agregar_ejercicio: { nombre: "Remo", series: "3 × 10" },
+    cambiar_ejercicio: { idEjercicio: "x", nombre: "Remo" },
+    quitar_ejercicio: { idEjercicio: "x" },
+    agregar_comida: { momento: "Colación", texto: "Manzana" },
+    cambiar_comida: { id: 99, texto: "Pan" },
+    quitar_comida: { id: 99 },
+  };
+  assert.ok(!manifest.actions.agentTools.some((n) => /medida|peso|grasa/.test(n)));
   for (const accion of actions.catalog(scope)) {
-    assert.equal(accion.effect, "read");
-    const plan = actions.prepare({ kind: "action", action: accion.ref, arguments: {} });
+    const plan = actions.prepare({ kind: "action", action: accion.ref, arguments: ejemplo[accion.name] || {} });
     const [recibo] = await actions.execute(plan, async () => true, accion.name);
     const texto = JSON.stringify(recibo.result);
-    assert.doesNotMatch(texto, /68\.5|22\.4|peso|grasa/i);
+    assert.doesNotMatch(texto, /68\.5|22\.4|\b170\b|\b82\b|\b37\b|peso|grasa estimada|kcal/i, accion.name);
   }
 });
 
@@ -130,7 +138,8 @@ test("la comida se edita, se agrega y se quita; lo inválido no cambia nada", ()
   assert.equal(socio.agregarComida({ momento: "Colación", texto: "Manzana" }).comidas.length, 4);
   assert.equal(socio.quitarComida({ id: 4 }).comidas.length, 3);
   assert.equal(socio.guardarMedidas({ peso: "abc", grasa: 20 }).ok, false);
-  assert.deepEqual(socio.verMedidas(), { peso: 68.5, grasa: 22.4 });
+  assert.equal(socio.verMedidas().peso, 68.5);
+  assert.equal(socio.verMedidas().grasa, 22.4);
 });
 
 test("la página y el asistente comparten la misma instancia", async () => {

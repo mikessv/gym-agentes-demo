@@ -12,8 +12,10 @@
       "sample_queries": [
         "¿Qué me toca entrenar hoy?",
         "¿Qué clases hay mañana en el gimnasio y cuántos lugares quedan?",
-        "¿Qué tengo de comida hoy?",
-        "Apártame un lugar en una clase"
+        "Apártame un lugar en la clase de Yoga de mañana",
+        "Cambia mi cena por pescado con verduras",
+        "Agrega 3 × 12 de sentadilla búlgara a mi rutina de hoy",
+        "¿Cuál es mi peso?"
       ]
     }
   ],
@@ -73,7 +75,14 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "ver_rutina",
-      "ver_dieta"
+      "ver_dieta",
+      "agregar_ejercicio",
+      "cambiar_ejercicio",
+      "quitar_ejercicio",
+      "agregar_comida",
+      "cambiar_comida",
+      "quitar_comida",
+      "calcular_orientativo"
     ]
   }
 }
