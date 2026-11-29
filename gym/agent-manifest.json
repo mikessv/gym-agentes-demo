@@ -1,0 +1,77 @@
+{
+  "brand": "Gimnasio Demo",
+  "networks": [
+    {
+      "name": "gym_demo",
+      "front_man": "gym",
+      "hocon": "./gym_demo.network.json",
+      "description": "Asistente de Gimnasio Demo: clases de la semana, horarios y lugares libres.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "¿Qué clases hay mañana y cuántos lugares quedan?",
+        "¿Cuándo hay Yoga esta semana?",
+        "Apártame un lugar en la próxima clase de Funcional",
+        "¿Cuánto cuesta la mensualidad?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:8102/ia/v1",
+    "mock": false,
+    "publisher_funded": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "gym_demo",
+    "front_man": "gym",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1f4a3c"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "gym_demo",
+        "front_man": "gym",
+        "aliases": [
+          "gym_demo",
+          "gym"
+        ],
+        "url": "gym_demo"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "ver_clases",
+      "apartar_clase"
+    ]
+  }
+}

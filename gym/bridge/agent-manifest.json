@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "gym_demo"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gimnasio Demo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="pagina.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="cabecera">
+    <p class="marca" data-t="marca">Gimnasio Demo</p>
+    <p class="seccion" data-t="seccion"></p>
+  </header>
+  <main class="columnas">
+    <div class="principal">
+      <section class="bloque" aria-labelledby="titulo-clases">
+        <h1 id="titulo-clases" data-t="titulo"></h1>
+        <p class="nota" data-t="entrada"></p>
+        <p id="aviso" class="aviso" role="status"></p>
+        <div id="clases"></div>
+      </section>
+    </div>
+    <section id="assistant" class="assistant bloque" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading" data-t="ayudaTitulo"></h2>
+      <p data-t="ayudaTexto"></p>
+      <p class="nota" data-t="ayudaAviso"></p>
+      <p id="assistant-status" class="nota estado" role="status" data-t="estadoConectando"></p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

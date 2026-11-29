@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "gym_demo",
+      "front_man": "gym",
+      "aliases": [
+        "gym_demo",
+        "gym"
+      ],
+      "url": "gym_demo"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
