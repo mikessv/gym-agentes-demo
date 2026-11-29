@@ -1,0 +1,79 @@
+{
+  "brand": "Concierge",
+  "networks": [
+    {
+      "name": "socio_concierge",
+      "front_man": "concierge",
+      "hocon": "./socio_concierge.network.json",
+      "description": "Concierge: tu rutina, tu comida y las clases del gimnasio.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "¿Qué me toca entrenar hoy?",
+        "¿Qué clases hay mañana en el gimnasio y cuántos lugares quedan?",
+        "¿Qué tengo de comida hoy?",
+        "Apártame un lugar en una clase"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://localhost:8101/ia/v1",
+    "mock": false,
+    "publisher_funded": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:8102"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "The site calls the partner sites in allowed_peers after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "socio_concierge",
+    "front_man": "concierge",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1f4a3c"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "socio_concierge",
+        "front_man": "concierge",
+        "aliases": [
+          "socio_concierge",
+          "concierge"
+        ],
+        "url": "socio_concierge"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "ver_rutina",
+      "ver_dieta"
+    ]
+  }
+}

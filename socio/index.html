@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gimnasio Demo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="pagina.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="cabecera">
+    <p class="marca" data-t="marca">Gimnasio Demo</p>
+    <p class="seccion" data-t="seccion"></p>
+  </header>
+  <main class="columnas">
+    <div class="principal">
+      <section class="bloque" aria-labelledby="titulo-rutina">
+        <h1 id="titulo-rutina" data-t="rutinaTitulo"></h1>
+        <p id="rutina-dia" class="nota"></p>
+        <ul id="rutina" class="lista"></ul>
+      </section>
+      <section class="bloque" aria-labelledby="titulo-comida">
+        <h2 id="titulo-comida" data-t="dietaTitulo"></h2>
+        <p class="nota" data-t="dietaNota"></p>
+        <div id="comidas"></div>
+        <button id="agregar-comida" type="button" class="boton secundario" data-t="agregar"></button>
+        <p id="aviso-comida" class="aviso" role="status"></p>
+      </section>
+      <section class="bloque" aria-labelledby="titulo-medidas">
+        <h2 id="titulo-medidas" data-t="medidasTitulo"></h2>
+        <p class="nota" data-t="medidasNota"></p>
+        <form id="medidas" class="medidas" novalidate>
+          <label><span class="rotulo" data-t="peso"></span><input name="peso" inputmode="decimal" autocomplete="off"></label>
+          <label><span class="rotulo" data-t="grasa"></span><input name="grasa" inputmode="decimal" autocomplete="off"></label>
+          <button class="boton secundario" data-t="guardar"></button>
+        </form>
+        <p id="aviso-medidas" class="aviso" role="status"></p>
+      </section>
+    </div>
+    <section id="assistant" class="assistant bloque" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading" data-t="ayudaTitulo"></h2>
+      <p data-t="ayudaTexto"></p>
+      <p class="nota" data-t="ayudaAviso"></p>
+      <p id="assistant-status" class="nota estado" role="status" data-t="estadoConectando"></p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+        <div data-ns-slot="settings"></div>
+      </div>
+      <h3 data-t="bitacoraTitulo"></h3>
+      <ol id="bitacora" class="bitacora" aria-live="polite"><li class="vacio" data-t="bitacoraVacia"></li></ol>
+    </section>
+  </main>
+</body>
+</html>

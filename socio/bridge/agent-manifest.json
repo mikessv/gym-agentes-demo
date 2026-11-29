@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "socio_concierge"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
