@@ -282,6 +282,23 @@ async function mostrarPropuesta() {
   caja.append(linea, boton(T.apartar, "boton", () => apartar(clase, "#aviso-demo")));
 }
 
+// Trae los avisos que recepción aprobó para este socio: ventana corta del gimnasio y lectura por el puente.
+async function revisarAvisosDelGimnasio() {
+  const aviso = $("#aviso-demo");
+  aviso.classList.remove("error");
+  aviso.textContent = T.consultando;
+  bitacora.anotar(T.pasoVentana(T.revisarAvisosGym.toLowerCase()), "ajeno");
+  try {
+    await puente.sincronizar();
+    const r = await puente.leer("avisos_para_socio");
+    const entrada = App.page.recibirAvisosGimnasio(r?.avisos || []);
+    aviso.textContent = entrada.retenidos ? T.avisosGymRetenidos[entrada.retenidos] : T.avisosGymNuevos(entrada.nuevos);
+  } catch (error) {
+    aviso.textContent = error.message || T.puenteSinRespuesta;
+    aviso.classList.add("error");
+  }
+}
+
 function pintarLlamada() {
   const caja = $("#llamada");
   const { estado } = App.page.verRetencion();
@@ -325,7 +342,7 @@ function pintarDemo() {
   for (const r of App.page.ultimosRetenidos) lista.append(nodo("li", "alto", `${T.avisoTexto[r.tipo]} — ${T.retenido[r.motivo]}`));
   if (!avisos.length && !App.page.ultimosRetenidos.length) lista.append(nodo("li", "vacio", T.avisosVacia));
   for (const a of avisos) {
-    const fila = nodo("li", "", `${T.avisoDia(a.dia)} · ${T.avisoTexto[a.tipo]}`);
+    const fila = nodo("li", "", `${T.avisoDia(a.dia)} · ${T.avisoTexto[a.tipo]}${a.tipo === "gimnasio" ? ` «${a.texto}»` : ""}`);
     if (a.tipo === "aviso2" && a.dia === estado.dia) fila.append(" ", boton(T.verPropuesta, "boton secundario", mostrarPropuesta));
     lista.append(fila);
   }
@@ -338,6 +355,7 @@ function pintarDemo() {
   f.avisosRegreso.checked = prefs.avisosRegreso;
   f.recordarComida.checked = prefs.recordarComida;
   f.resumenDia.checked = prefs.resumenDia;
+  f.canalPreferido.value = prefs.canalPreferido;
   f.silencioDesde.value = String(prefs.silencioDesde);
   f.silencioHasta.value = String(prefs.silencioHasta);
   pintarLlamada();
@@ -346,6 +364,7 @@ function pintarDemo() {
 function prepararDemo() {
   opciones($("#demo-hora"), horas(), "10");
   const f = $("#prefs").elements;
+  for (const canal of ["aviso", "llamada"]) f.canalPreferido.append(new Option(T.canales[canal], canal));
   opciones(f.silencioDesde, horas(), "22");
   opciones(f.silencioHasta, horas(), "7");
   opciones($("#clases-dia"), T.opcionesDia, "mañana");
@@ -356,8 +375,10 @@ function prepararDemo() {
       resumenDia: f.resumenDia.checked,
       silencioDesde: f.silencioDesde.value,
       silencioHasta: f.silencioHasta.value,
+      canalPreferido: f.canalPreferido.value,
     });
   });
+  $("#revisar-avisos-gym").addEventListener("click", revisarAvisosDelGimnasio);
   $("#demo-hora").addEventListener("change", (e) => App.page.cambiarHora(e.target.value));
   $("#avanzar-dia").addEventListener("click", () => {
     $("#aviso-demo").textContent = "";

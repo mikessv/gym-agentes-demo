@@ -30,12 +30,17 @@
         <p id="aviso-demo" class="aviso" role="status"></p>
         <h3 data-t="avisosTitulo"></h3>
         <ul id="avisos" class="lista" aria-live="polite"></ul>
+        <div class="botones">
+          <button id="revisar-avisos-gym" type="button" class="boton secundario" data-t="revisarAvisosGym"></button>
+        </div>
+        <p class="nota" data-t="revisarAvisosNota"></p>
         <div id="propuesta"></div>
         <h3 data-t="prefsTitulo"></h3>
         <form id="prefs" class="medidas">
           <label><input type="checkbox" name="avisosRegreso"> <span data-t="prefRegreso"></span></label>
           <label><input type="checkbox" name="recordarComida"> <span data-t="prefComida"></span></label>
           <label><input type="checkbox" name="resumenDia"> <span data-t="prefResumen"></span></label>
+          <label><span class="rotulo" data-t="prefCanal"></span> <select name="canalPreferido"></select></label>
           <label><span class="rotulo" data-t="silencioDesde"></span> <select name="silencioDesde"></select></label>
           <label><span class="rotulo" data-t="silencioHasta"></span> <select name="silencioHasta"></select></label>
         </form>

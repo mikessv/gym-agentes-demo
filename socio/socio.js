@@ -292,6 +292,7 @@ export class Socio {
     const actual = this.estado.prefs;
     this.estado.prefs = {
       avisosRegreso: si(prefs.avisosRegreso, actual.avisosRegreso),
+      canalPreferido: ["aviso", "llamada"].includes(prefs.canalPreferido) ? prefs.canalPreferido : actual.canalPreferido,
       recordarComida: si(prefs.recordarComida, actual.recordarComida),
       resumenDia: si(prefs.resumenDia, actual.resumenDia),
       silencioDesde: hora(prefs.silencioDesde, actual.silencioDesde),
@@ -301,6 +302,25 @@ export class Socio {
     this.#entregarAvisos();
     this.#guardar();
     return { ok: true, ...this.estado.prefs };
+  }
+
+  // Avisos que el gimnasio aprobó para este socio (le llegan por el puente). Respeta sus preferencias:
+  // con los avisos apagados no entra ninguno y en el horario de silencio esperan. Cada id entra una sola vez.
+  recibirAvisosGimnasio(avisos = []) {
+    const { avisosRegreso } = this.estado.prefs;
+    if (!avisosRegreso) return { ok: true, nuevos: 0, retenidos: avisos.length ? "apagado" : null };
+    if (R.enSilencio(this.estado.retencion.hora, this.estado.prefs)) return { ok: true, nuevos: 0, retenidos: avisos.length ? "silencio" : null };
+    const vistos = new Set(this.estado.avisosRecibidos.map((a) => a.id).filter(Boolean));
+    let nuevos = 0;
+    for (const a of Array.isArray(avisos) ? avisos : []) {
+      if (!a || typeof a.id !== "string" || typeof a.texto !== "string" || vistos.has(a.id)) continue;
+      this.estado.avisosRecibidos.unshift({ dia: this.estado.retencion.dia, tipo: "gimnasio", id: a.id.slice(0, 40), texto: a.texto.slice(0, 300) });
+      vistos.add(a.id);
+      nuevos += 1;
+    }
+    this.estado.avisosRecibidos = this.estado.avisosRecibidos.slice(0, 30);
+    if (nuevos) this.#guardar();
+    return { ok: true, nuevos, retenidos: null };
   }
 
   // Borra todo lo de la demo en este navegador.

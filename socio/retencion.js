@@ -5,6 +5,7 @@
 
 export const PREFS_BASE = Object.freeze({
   avisosRegreso: true,
+  canalPreferido: "aviso", // cómo prefiere que lo busque el gimnasio: aviso o llamada
   silencioDesde: 22,
   silencioHasta: 7,
   recordarComida: false,

@@ -54,9 +54,16 @@ test("la red es válida, nombra a su aliado y no permite otros", () => {
   assert.equal(manifest.peer_policy.mode, "closed");
 });
 
-test("este sitio no comparte ninguna acción con otros", async () => {
+test("este sitio comparte UNA sola acción con otro sitio: preferencias_contacto, solo lectura y solo al gimnasio", async () => {
   const puente = await leer("bridge/agent-manifest.json");
-  assert.equal(puente.actions.module, undefined);
+  assert.equal(puente.actions.module, "./bridge-actions.js");
+  const { registerActions } = await import("../bridge/bridge-actions.js");
+  const compartidas = new ActionRegistry();
+  registerActions({ register: compartidas.register.bind(compartidas, scope) });
+  const todas = [...compartidas.entries.values()];
+  assert.deepEqual(todas.map((e) => e.name), ["preferencias_contacto"]);
+  assert.equal(todas[0].effect, "read");
+  assert.deepEqual(todas[0].callerOrigins, ["http://127.0.0.1:8102"]);
 });
 
 test("ninguna acción del asistente entrega peso, grasa ni medidas", async () => {
