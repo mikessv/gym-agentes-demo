@@ -135,10 +135,127 @@ function pintarPanel() {
   }
 }
 
+// ---- Lista de riesgo de la semana ----------------------------------------------------------------------
+function celda(fila, ...hijos) {
+  const td = nodo("td");
+  td.append(...hijos);
+  fila.append(td);
+  return td;
+}
+
+async function alAprobar(item) {
+  const aviso = document.querySelector("#aviso-riesgo");
+  const revision = App.lista.revisarEnvio(item.id);
+  if (!revision.ok) {
+    aviso.textContent = revision.reason;
+    return;
+  }
+  const enviar = item.decision === "escribir";
+  const acepta = await pedirConfirmacion({
+    titulo: enviar ? T.enviarTitulo : T.llamarTitulo, texto: enviar ? T.enviarTexto : T.llamarTexto,
+    si: enviar ? T.enviarSi : T.llamarSi, no: T.enviarNo,
+    detalles: { [T.rotuloSocio]: item.nombre, [T.rotuloDecision]: T.decisiones[item.decision], ...(enviar ? { [T.rotuloMensaje]: item.mensaje } : {}) },
+  });
+  if (!acepta) return;
+  const r = App.lista.aprobar(item.id);
+  aviso.textContent = r.ok ? (enviar ? T.riesgoAvisoEnviado(item.nombre) : T.riesgoAvisoLlamada(item.nombre)) : r.reason;
+}
+
+function alEditar(item, area) {
+  const r = App.lista.editarMensaje(item.id, area.value);
+  if (!r.ok) document.querySelector("#aviso-riesgo").textContent = r.reason;
+}
+
+function pintarRiesgo() {
+  const tabla = document.querySelector("#tabla-riesgo");
+  const items = App.lista.items;
+  tabla.replaceChildren();
+  if (!items.length) {
+    tabla.append(nodo("caption", "nota", T.riesgoVacia));
+  } else {
+    const cabecera = nodo("tr");
+    for (const t of [T.colSocio, T.colRiesgo, T.colRazones, T.colDecision, T.colMensaje, T.colAcciones]) cabecera.append(nodo("th", "", t));
+    cabecera.querySelectorAll("th").forEach((th) => th.setAttribute("scope", "col"));
+    tabla.append(cabecera);
+  }
+  for (const item of items) {
+    const fila = nodo("tr", `fila-riesgo ${item.estado}`);
+    fila.dataset.socio = item.id;
+    const socio = celda(fila, nodo("strong", "", item.nombre), nodo("span", "detalle", ` ${item.id}`));
+    if (item.cancelacion_silenciosa) socio.append(nodo("br"), nodo("span", "etiqueta-silenciosa", T.silenciosa));
+    celda(fila, nodo("span", `nivel-pill ${item.nivel}`, `${item.riesgo} · ${T.niveles[item.nivel]}`));
+    const razones = nodo("ul", "razones");
+    for (const r of item.razones) razones.append(nodo("li", "", r));
+    celda(fila, razones);
+    const decision = celda(fila, nodo("strong", "", item.decision ? T.decisiones[item.decision] : "—"));
+    if (item.razon_decision) decision.append(nodo("br"), nodo("span", "detalle", item.razon_decision));
+    const mensaje = celda(fila);
+    if (item.decision === "escribir") {
+      const area = nodo("textarea", "");
+      area.value = item.mensaje;
+      area.disabled = item.estado !== "propuesto";
+      area.setAttribute("aria-label", T.editarMensajeEtiqueta(item.nombre));
+      area.addEventListener("change", () => alEditar(item, area));
+      mensaje.append(area, nodo("span", "detalle", T.mensajeOrigen[item.mensaje_origen] || ""));
+    }
+    const acciones = celda(fila);
+    acciones.className = "acciones";
+    if (item.estado === "propuesto") {
+      if (item.decision === "escribir" || item.decision === "llamar") {
+        const aprobar = nodo("button", "boton", item.decision === "escribir" ? T.aprobarEnviar : T.aprobarLlamada);
+        aprobar.type = "button";
+        aprobar.dataset.aprobar = item.id;
+        aprobar.addEventListener("click", () => alAprobar(item));
+        acciones.append(aprobar);
+      }
+      const descartar = nodo("button", "boton secundario", T.descartarBoton);
+      descartar.type = "button";
+      descartar.dataset.descartar = item.id;
+      descartar.addEventListener("click", () => {
+        App.lista.descartar(item.id);
+        document.querySelector("#aviso-riesgo").textContent = T.riesgoDescartado(item.nombre);
+      });
+      acciones.append(descartar);
+    } else if (item.estado === "descartado") {
+      const deshacer = nodo("button", "boton plano", T.deshacerBoton);
+      deshacer.type = "button";
+      deshacer.dataset.deshacer = item.id;
+      deshacer.addEventListener("click", () => App.lista.deshacer(item.id));
+      acciones.append(nodo("span", "detalle", T.estadosRiesgo.descartado), deshacer);
+    } else {
+      acciones.append(nodo("span", "detalle", T.estadosRiesgo[item.estado]));
+    }
+    tabla.append(fila);
+  }
+  const bitacora = document.querySelector("#bitacora-riesgo");
+  bitacora.replaceChildren();
+  if (!App.lista.bitacora.length) bitacora.append(nodo("li", "vacio", T.bitacoraVacia));
+  for (const entrada of App.lista.bitacora) bitacora.append(nodo("li", entrada.a === T.agentes.sitioSocio || entrada.de === T.agentes.sitioSocio ? "ajeno" : "", T.bitacoraLinea(entrada)));
+}
+
+async function alGenerar() {
+  const boton = document.querySelector("#generar-riesgo");
+  const aviso = document.querySelector("#aviso-riesgo");
+  boton.disabled = true;
+  aviso.textContent = "…";
+  try {
+    const r = await App.lista.generar({ permiso: () => pedirConfirmacion({ titulo: T.riesgoConfirmarTitulo, texto: T.riesgoConfirmarTexto, si: T.riesgoConfirmarSi, no: T.riesgoConfirmarNo }) });
+    const hora = App.lista.ahora().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+    aviso.textContent = r.ok ? `${T.riesgoGenerada(r.total, hora)}${r.sin_preferencias ? ` ${r.sin_preferencias}` : ""}` : r.reason;
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+document.querySelector("#generar-riesgo").addEventListener("click", alGenerar);
+App.lista.suscribir(pintarRiesgo);
+
 // La ventana del gimnasio que abre la app del socio guarda en este mismo almacenamiento.
 window.addEventListener("storage", () => {
   App.page.recargar();
   App.recepcion.recargar();
+  App.lista.recargar();
+  pintarRiesgo();
   pintar();
   pintarRecepcion();
   pintarPanel();
@@ -154,3 +271,4 @@ App.page.suscribir((recibo) => {
 pintar();
 pintarRecepcion();
 pintarPanel();
+pintarRiesgo();

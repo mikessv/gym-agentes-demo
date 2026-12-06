@@ -15,6 +15,18 @@
     <p class="seccion" data-t="seccion"></p>
   </header>
   <main class="columnas">
+    <section id="riesgo" class="bloque ancho" aria-labelledby="titulo-riesgo">
+      <h2 id="titulo-riesgo" data-t="riesgoTitulo"></h2>
+      <p class="nota" data-t="riesgoNota"></p>
+      <div class="botones">
+        <button id="generar-riesgo" type="button" class="boton" data-t="riesgoGenerar"></button>
+      </div>
+      <p id="aviso-riesgo" class="aviso" role="status"></p>
+      <div class="tabla-riesgo"><table id="tabla-riesgo"></table></div>
+      <h3 data-t="bitacoraTitulo"></h3>
+      <p class="nota" data-t="bitacoraNota"></p>
+      <ol id="bitacora-riesgo" class="bitacora" aria-live="polite"></ol>
+    </section>
     <div class="principal">
       <section class="bloque" aria-labelledby="titulo-clases">
         <h1 id="titulo-clases" data-t="titulo"></h1>

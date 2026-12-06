@@ -129,3 +129,18 @@ input { width: 100%; padding: 8px 10px; border: 1px solid #b9b7ae; border-radius
 .fila.nivel-amarillo { border-left: 4px solid #c48a00; padding-left: 8px; }
 .fila.nivel-rojo { border-left: 4px solid #b3261e; padding-left: 8px; }
 .fila.caso .datos { display: flex; flex-direction: column; gap: 2px; }
+
+.ancho { grid-column: 1 / -1; }
+.tabla-riesgo { overflow-x: auto; max-width: 100%; margin-top: 8px; }
+#tabla-riesgo { border-collapse: collapse; width: 100%; font-size: .88rem; }
+#tabla-riesgo th, #tabla-riesgo td { text-align: left; vertical-align: top; padding: 8px 8px; border-top: 1px solid var(--linea); }
+#tabla-riesgo th { font-size: .78rem; color: var(--suave); font-weight: 600; }
+#tabla-riesgo td.acciones { min-width: 11rem; }
+#tabla-riesgo td.acciones .boton { display: block; width: 100%; margin-bottom: 6px; }
+#tabla-riesgo textarea { width: 100%; min-width: 14rem; min-height: 5.5rem; padding: 6px 8px; border: 1px solid #b9b7ae; border-radius: 4px; font: inherit; }
+#tabla-riesgo .razones { margin: 0; padding-left: 16px; }
+.nivel-pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-weight: 700; font-size: .78rem; background: #e7efe9; }
+.nivel-pill.alto { background: #f6d6d3; color: #8a1c14; }
+.nivel-pill.medio { background: #f8e7bf; color: #6b4a00; }
+.fila-riesgo.descartado td { opacity: .55; }
+.etiqueta-silenciosa { display: inline-block; margin-top: 4px; font-size: .75rem; font-weight: 700; color: #8a3b00; }
