@@ -5,6 +5,7 @@
 //   en una ventana de este sitio, que usa el mismo almacenamiento que la página del gym.
 import { Gym } from "../gym.js";
 import { Recepcion } from "../recepcion.js";
+import { ListaRiesgo } from "../lista-riesgo.js";
 import { detallesDeClase } from "../detalles.js";
 import { T } from "../textos.js";
 import { accionVerClases } from "../site-actions.js";
@@ -148,6 +149,19 @@ export function accionAvisarRecepcion(crear = () => new Recepcion({ almacen: alm
   };
 }
 
+// Lectura para la app del socio: los avisos que recepción aprobó para él. Solo id y texto.
+export function accionAvisosParaSocio(crear = () => new ListaRiesgo({ almacen: almacenPropio() })) {
+  return {
+    name: "avisos_para_socio",
+    description: "Read the notices the gym's reception approved for this member (id and text only). Changes nothing.",
+    effect: "read",
+    availability: "bridge",
+    callerOrigins: SITIOS_PERMITIDOS,
+    inputSchema: { type: "object", additionalProperties: false, properties: {} },
+    execute: () => crear().avisosParaSocio(),
+  };
+}
+
 export function registerActions(actions) {
   // En el marco del puente el almacenamiento es el del espejo: lo que la ventana del gym copió.
   actions.register(accionVerClases(() => ({ verClases: (a) => new Gym({ almacen: almacenPropio() }).verClasesPublicas(a) }), {
@@ -157,4 +171,5 @@ export function registerActions(actions) {
   actions.register(accionApartarCompartida());
   actions.register(accionCancelarCompartida());
   actions.register(accionAvisarRecepcion());
+  actions.register(accionAvisosParaSocio());
 }

@@ -14,6 +14,8 @@ export const ACCIONES = {
   cancelar_clase: { irreversible: true, base: "amarillo" },
   avisar_recepcion: { irreversible: false, base: "amarillo" },
   ver_bandeja: { irreversible: false, base: "verde" },
+  // Preparar avisos de riesgo es lo que hace el asistente; ENVIAR lo hace siempre una persona (es irreversible).
+  enviar_aviso_riesgo: { irreversible: true, base: "amarillo" },
 };
 
 // Los botones de la app del socio mandan pedidos con este prefijo (socio/puente-gym.js).

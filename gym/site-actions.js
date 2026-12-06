@@ -80,4 +80,51 @@ export function registerActions(actions) {
       return App.recepcion.verBandeja();
     }),
   });
+  registrarRiesgo(actions);
+}
+
+// ---- Lista de riesgo: Vigía, Decisor y Redactor ----------------------------------------------------
+// Las tres son lecturas para el runtime (ninguna manda nada a un socio): el aviso solo sale cuando una persona pulsa
+// «Aprobar y enviar» en la página. La regla del dueño «Enviar aviso de riesgo» manda sobre las tres: en rojo se niegan.
+const PEDIR_SOCIO = () => Dialogo.preguntar({ titulo: T.riesgoConfirmarTitulo, texto: T.riesgoConfirmarTexto, si: T.riesgoConfirmarSi, no: T.riesgoConfirmarNo });
+
+export function registrarRiesgo(actions) {
+  actions.register({
+    name: "calcular_riesgo",
+    description: "Vigia: compute the weekly drop-out risk list with fixed rules (no AI). Returns JSON: version, tope, items with id, nombre, riesgo (0-100), nivel, razones, dias_sin_venir. Changes nothing. Pass this JSON as it is to website_decidir_contacto.",
+    effect: "read",
+    inputSchema: { type: "object", additionalProperties: false, properties: {} },
+    execute: gobernada("enviar_aviso_riesgo", () => App.lista.ejecutarVigia()),
+  });
+  actions.register({
+    name: "decidir_contacto",
+    description: "Decisor: for each member of the Vigia list decide llamar, escribir or esperar, with a one-line reason. It asks the member app site for contact preferences only (avisos activos, canal, horario de silencio) after the person allows it. Pass lista_json exactly as website_calcular_riesgo returned it. Never sends anything.",
+    effect: "read",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: { lista_json: { type: "string", maxLength: 12000, description: "The JSON returned by website_calcular_riesgo, as a string." } },
+    },
+    execute: gobernada("enviar_aviso_riesgo", (args) => App.lista.ejecutarDecisor(args.lista_json || { version: 1, items: App.lista.items.map(({ id, nombre, riesgo, nivel, razones, dias_sin_venir, cancelacion_silenciosa, app_vinculada }) => ({ id, nombre, riesgo, nivel, razones, dias_sin_venir, cancelacion_silenciosa, app_vinculada })) }, { permiso: PEDIR_SOCIO })),
+  });
+  actions.register({
+    name: "redactar_aviso",
+    description: "Redactor: leave a kind message for a member whose decision is escribir. Pass id and your draft in Spanish: friendly, no pressure, no discounts, no links, no numbers except the days without coming, no health advice. A fixed filter checks it; if it fails, a template is used. The person approves before anything is sent.",
+    effect: "read",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["id"],
+      properties: {
+        id: { type: "string", maxLength: 10, description: "Member id such as S-01, from the Decisor." },
+        borrador: { type: "string", maxLength: 400, description: "Your draft message in Spanish." },
+      },
+    },
+    execute: gobernada("enviar_aviso_riesgo", async (args, decision) => {
+      if (decision.nivel === "amarillo" && !(await Dialogo.preguntar({ titulo: T.redactarTitulo, texto: T.redactarTexto, si: T.redactarSi, no: T.redactarNo }))) {
+        return { ok: false, reason: T.autonomiaNoAceptada };
+      }
+      return App.lista.ejecutarRedactor(args);
+    }),
+  });
 }

@@ -14,7 +14,8 @@
         "¿Cuándo hay Yoga esta semana?",
         "Apártame un lugar en la próxima clase de Funcional",
         "Cancela mi lugar en Yoga del martes",
-        "¿Cuánto cuesta la mensualidad?"
+        "¿Cuánto cuesta la mensualidad?",
+        "Prepara la lista de riesgo de abandono de esta semana"
       ]
     }
   ],
@@ -75,7 +76,10 @@
       "apartar_clase",
       "cancelar_clase",
       "avisar_recepcion",
-      "ver_bandeja"
+      "ver_bandeja",
+      "calcular_riesgo",
+      "decidir_contacto",
+      "redactar_aviso"
     ]
   }
 }

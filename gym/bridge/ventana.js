@@ -28,14 +28,14 @@ export function hostDe(origen) {
 
 // Copia los apartados de este navegador a los espejos del gimnasio que tenga abiertos
 // la página que abrió esta ventana. Así la lectura compartida ve lo mismo que la página.
-export function avisarEspejos(apartados) {
+export function avisarEspejos(apartados, avisos = undefined) {
   const opener = globalThis.opener;
   if (!opener) return 0;
   let enviados = 0;
   try {
     for (let i = 0; i < opener.frames.length; i += 1) {
       // Solo un marco de este mismo origen recibe el mensaje; el navegador descarta los demás.
-      opener.frames[i].postMessage({ protocolo: "gimnasio-demo-espejo", apartados }, location.origin);
+      opener.frames[i].postMessage({ protocolo: "gimnasio-demo-espejo", apartados, ...(avisos ? { avisos } : {}) }, location.origin);
       enviados += 1;
     }
   } catch {

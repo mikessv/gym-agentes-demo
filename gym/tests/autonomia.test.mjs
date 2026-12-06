@@ -62,7 +62,7 @@ const reiniciar = () => {
 
 test("reglas: valores base, niveles válidos y lo irreversible siempre se confirma", () => {
   const a = new Autonomia({ almacen: memoria() });
-  assert.deepEqual(a.todas(), { apartar_clase: "amarillo", cancelar_clase: "amarillo", avisar_recepcion: "amarillo", ver_bandeja: "verde" });
+  assert.deepEqual(a.todas(), { apartar_clase: "amarillo", cancelar_clase: "amarillo", avisar_recepcion: "amarillo", ver_bandeja: "verde", enviar_aviso_riesgo: "amarillo" });
   assert.equal(a.cambiar("apartar_clase", "morado").ok, false);
   assert.equal(a.cambiar("borrar_todo", "verde").ok, false);
   assert.equal(a.nivel("borrar_todo"), "rojo", "una acción desconocida no se hace sola");

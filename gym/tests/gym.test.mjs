@@ -115,7 +115,7 @@ test("apartar pide confirmación: sin diálogo no existe, y negar no cambia nada
 test("política de lo compartido: la lectura de clases a cualquier sitio, lo demás solo al socio", async () => {
   const actions = await registro(accionesCompartidas);
   const porNombre = Object.fromEntries([...actions.entries.values()].map((e) => [e.name, e]));
-  assert.deepEqual(Object.keys(porNombre).sort(), ["apartar_clase", "avisar_recepcion", "cancelar_clase", "ver_clases"]);
+  assert.deepEqual(Object.keys(porNombre).sort(), ["apartar_clase", "avisar_recepcion", "avisos_para_socio", "cancelar_clase", "ver_clases"]);
   // Decisión del dueño: solo la lectura de clases es pública.
   assert.deepEqual(porNombre.ver_clases.callerOrigins, ["*"]);
   assert.equal(porNombre.ver_clases.effect, "read");
