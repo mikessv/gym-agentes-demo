@@ -5,7 +5,7 @@ Demo para el Open Agentic Web Challenge. Todos los datos son inventados. El dise
 | Sitio | Dirección | Asistentes | Qué hace |
 |---|---|---|---|
 | App del socio (`socio/`) | http://localhost:8101 | Concierge + Coach | Rutina y comida editables, medidas privadas con cálculo orientativo, clases del gym, reloj de la demo y avisos |
-| Gimnasio (`gym/`) | http://127.0.0.1:8102 | Gym + Retención | Clases de 7 días con cupo, apartar y cancelar con confirmación, bandeja de recepción |
+| Gimnasio (`gym/`) | http://127.0.0.1:8102 | Gym + Retención (+ Vigía, Decisor y Redactor) | Clases de 7 días con cupo, apartar y cancelar con confirmación, bandeja de recepción, lista de riesgo de abandono de la semana |
 
 ## Cómo abrirlo
 
@@ -32,7 +32,7 @@ Si el navegador bloquea ventanas emergentes, la app lo dice: hay que permitirlas
 - Con el chat (socio o gimnasio): `Cancela mi clase de Yoga de mañana`. Solo busca entre las clases apartadas: si hay dos que coinciden, o ninguna, no cancela nada y dice por qué. También acepta el folio (`GD-…`).
 
 ### 1c. Panel del dueño (límites de autonomía)
-Gimnasio → «Panel del dueño». Un nivel por acción del asistente: **Apartar un lugar**, **Cancelar un apartado**, **Dejar un caso en recepción**, **Leer la bandeja de recepción**. Se guarda en el almacenamiento del gimnasio y vale para su chat y para la ventana que abre la app del socio.
+Gimnasio → «Panel del dueño». Un nivel por acción del asistente: **Apartar un lugar**, **Cancelar un apartado**, **Dejar un caso en recepción**, **Leer la bandeja de recepción**, **Enviar aviso de riesgo** (ver «Lista de riesgo con agentes»). Se guarda en el almacenamiento del gimnasio y vale para su chat y para la ventana que abre la app del socio.
 - **Verde**: el asistente lo hace solo. Desde la app del socio la ventana del gimnasio se sigue abriendo (el navegador exige el clic en «Abrir»), pero no pide «Confirmar». **Cancelar es irreversible: siempre lo confirma la persona.**
 - **Amarillo** (por defecto, salvo leer la bandeja): pide confirmación.
 - **Rojo**: el asistente se niega y dice por qué; no cambia nada. Los botones de una persona siguen funcionando (en la ventana del gimnasio confirma ella).
@@ -70,6 +70,76 @@ Debajo del chat, **⚙ AI model settings** (panel del runtime, en inglés). Por 
 - **Espejo** (`gym/bridge/espejo.html`): el marco oculto del gimnasio tiene su propio almacenamiento (partición por sitio). Después de que la persona permite o pulsa un botón, la app carga el espejo; la ventana del gimnasio le manda la lista de apartados y solo acepta mensajes de su propio origen. Así la lectura ve lo mismo que la página.
 - Los botones del socio usan `socio/puente-gym.js`, que habla el mismo protocolo que el runtime (`nsdeploy-actions-v1`), sin modelo.
 
+## Lista de riesgo con agentes
+
+Cada semana, tres asistentes del gimnasio preparan la lista de socios que podrían abandonar y **una persona de recepción decide**. Todos los socios son inventados (12, con fechas relativas a hoy y siempre iguales).
+
+```
+ Gimnasio (127.0.0.1:8102)                                         App del socio (localhost:8101)
+ ┌──────────────────────────────────────────────────────┐
+ │ VIGÍA  ── herramienta determinista (sin IA) ──┐      │
+ │  riesgo 0-100 por socio, tope 15              │ JSON │
+ │                                               ▼      │
+ │ DECISOR ── llamar / escribir / esperar        │      │   «preferencias_contacto» (solo lectura,
+ │  (1 línea de razón por socio) ────────────────┼──────┼──▶ sin datos del socio en la pregunta)
+ │      ▲  solo 3 campos: avisos_activos,        │      │   permiso explícito de la persona
+ │      └─ canal_preferido, horario_silencio ◀───┼──────┼── ◀ responde SOLO esos 3 campos
+ │                                               ▼      │
+ │ REDACTOR ── mensaje amable ─▶ filtro fijo ─▶ plantilla si no pasa
+ │                                               ▼      │
+ │ RECEPCIÓN (persona): tabla, edita, «Aprobar y enviar» / «Descartar» (con Deshacer)
+ │                                               ▼      │
+ │ bandeja de salida ── «Revisar avisos del gimnasio» ───────▶ aviso en la app del socio
+ └──────────────────────────────────────────────────────┘
+ Todo traspaso queda en la «Bitácora de conversación entre agentes» de la pantalla.
+```
+
+**Los agentes** viven en `gym/gym_demo.hocon` (Vigía, Decisor y Redactor cuelgan de Retención). La IA reparte el trabajo y escribe el borrador del mensaje; **los números y las reglas no los toca**: el riesgo, la decisión y el filtro son código (`gym/riesgo.js`, `gym/lista-riesgo.js`) y se prueban sin modelo.
+
+**Riesgo (Vigía).** Compara las visitas de las últimas 2 semanas con el patrón de **ese mismo socio** en las semanas 3 a 8; suma señales de pago (vence pronto +10, pagó tarde +10, cobro fallido +20) y la «cancelación silenciosa» (sigue pagando bien y casi no viene, +15). Niveles: alto ≥ 80, medio ≥ 45, bajo ≥ 20; máximo 15 en la lista (con empates gana quien lleva más días sin venir, luego el id). Un socio nuevo (menos de 42 días) no tiene patrón propio y nunca pasa de 40; una membresía en pausa no entra.
+
+**Decisor.** Llamar, escribir o esperar según el riesgo y el canal preferido del socio. Respeta: máximo 1 contacto por semana por socio, el horario de silencio del socio, el horario de llamadas del gimnasio (9:00 a 21:00) y, si el socio apagó sus avisos, no le escribe ni le llama y lo dice. Sin permiso o sin respuesta del sitio del socio no contacta a ciegas.
+
+**Redactor.** Un mensaje amable, sin presión, sin descuentos, sin enlaces. Pasa por un filtro fijo (máx. 280 caracteres; sin enlaces; sin cifras que no estén en los hechos, o sea los días sin venir; sin consejos médicos; sin urgencia). Si no pasa, se usa la plantilla del gimnasio. Lo que edita una persona pasa por el mismo filtro.
+
+### Cómo probarlo, paso a paso
+
+1. Abre los dos sitios con `abrir-demo.bat` (el gimnasio debe abrirse con `--aliado http://localhost:8101` para poder hablar con el sitio del socio; el `.bat` ya lo hace). Deja las dos pestañas en el mismo navegador y permite ventanas emergentes.
+2. Gimnasio → «Lista de riesgo de la semana» → **Generar la lista de esta semana**. Sale una tarjeta: «¿Dejar que el Decisor consulte al sitio del socio?».
+   - **No consultar**: se genera la lista, pero el Decisor no contacta a nadie que use la app (no consulta a ciegas).
+   - **Sí, consultar**: se abre unos segundos una ventana de la app del socio y el Decisor recibe solo tres campos.
+3. Mira la tabla (riesgo, razones, decisión, mensaje) y la **Bitácora de conversación entre agentes**: Vigía → Decisor → sitio del socio → Decisor → Redactor, con los campos que viajaron en cada paso.
+4. Edita un mensaje (si metes un descuento o un enlace, no se guarda). **Descartar** → **Deshacer**.
+5. **Aprobar y enviar** (diálogo del gimnasio: «Sí, enviar»). El aviso queda en la bandeja de salida.
+6. App del socio → «Avisos recibidos» → **Revisar avisos del gimnasio**: trae solo el texto aprobado.
+7. Apaga «Avisos para volver» en la app del socio, genera la lista de nuevo (con permiso): el Decisor espera y lo dice. Con «Si me buscan, prefiero: una llamada» decide llamar.
+8. Panel del dueño → **Enviar aviso de riesgo**: amarillo (por defecto) hace que el Redactor del chat pida confirmación; verde lo deja redactar solo; rojo hace que el asistente se niegue. En cualquier nivel, **enviar siempre lo hace una persona** con el botón: el asistente no tiene ninguna acción que envíe.
+9. Con el chat del gimnasio: `Prepara la lista de riesgo de abandono de esta semana` (el modelo local es pequeño: el recorrido con botones es el confiable).
+
+### Qué datos viajan
+
+| De → a | Qué | Qué NO |
+|---|---|---|
+| Gimnasio → app del socio | Nada: la pregunta `preferencias_contacto` no lleva argumentos | Ningún dato del socio |
+| App del socio → gimnasio | `avisos_activos`, `canal_preferido` (`aviso` o `llamada`), `horario_silencio` | Peso, grasa, medidas, comida, rutina, avisos recibidos |
+| Gimnasio → app del socio (por el puente) | id y texto del aviso aprobado | Riesgo, razones, decisión, notas internas |
+| Vigía → Decisor | id, nombre, riesgo, nivel, razones, días sin venir | Cualquier otro campo (si llega uno, se rechaza) |
+
+Pruebas que lo garantizan: `socio/tests/contacto.test.mjs` (la acción devuelve exactamente tres campos aunque el almacén tenga de más) y `gym/tests/riesgo.test.mjs`.
+
+### Dirección gimnasio → socio: cómo se hizo
+
+Sí fue viable sin tocar `runtime/`: el sitio del socio comparte una sola acción de solo lectura (`socio/bridge/bridge-actions.js`, `callerOrigins: ["http://127.0.0.1:8102"]`) y el gimnasio la llama con `gym/puente-socio.js`, que habla el mismo protocolo que el runtime. Igual que con el espejo del gimnasio, el marco oculto de otro sitio tiene almacenamiento aparte: por eso, **después de que la persona permite**, una ventana corta de la app del socio (`socio/bridge/sync.html`) le copia solo esos tres campos (válidos por 2 minutos). Para que el gimnasio pueda enmarcar al socio, el servidor del gimnasio se abre con `--aliado http://localhost:8101`.
+
+### Límites conocidos de esta función
+
+- Solo hay una app de socio en la demo: el socio «S-01» es quien la usa; los demás socios no tienen app vinculada, así que solo se les puede llamar (y recepción hace la llamada; la demo no llama).
+- «Enviar» deja el aviso en una bandeja de salida que la app del socio recoge cuando la persona pulsa «Revisar avisos del gimnasio» (no hay servidor que empuje avisos). El aviso respeta los avisos apagados y el horario de silencio del socio al recogerlo.
+- El Decisor y el Redactor del chat dependen de que llama3.2:3b pase bien el JSON; si no lo hace, el Decisor usa la última lista del Vigía guardada. El recorrido con botones no usa IA. Esta función no se probó con el modelo real: las pruebas automáticas usan modelo de guion.
+- El filtro del Redactor compara palabras y cifras; no entiende el sentido (por ejemplo, un número escrito con letras pasa).
+- Contactos y bandeja de salida viven en el almacenamiento del navegador del gimnasio; el panel del dueño no tiene inicio de sesión (igual que el resto).
+- La consulta al sitio del socio abre una ventana emergente: depende de que el navegador la permita.
+
 ## Privacidad
 
 - Peso, grasa y medidas no tienen acción de lectura. Ninguna acción devuelve esas cifras (prueba en `socio/tests/socio.test.mjs`).
@@ -86,7 +156,8 @@ node --test "gym/tests/*.test.mjs" "socio/tests/*.test.mjs" "herramientas/tests/
 Con los dos servidores abiertos (Playwright de Python):
 
 ```shell
-py -3 herramientas/revisar_navegador.py guion   # sin IA: permisos, privacidad, apartar con botones y con chat, retención, recepción, confirmaciones
+py -3 herramientas/revisar_navegador.py guion   # sin IA: permisos, privacidad, apartar con botones y con chat, retención, recepción, confirmaciones, lista de riesgo
+py -3 herramientas/revisar_navegador.py riesgo  # solo la lista de riesgo (el gimnasio debe abrirse con --aliado http://localhost:8101)
 py -3 herramientas/revisar_navegador.py real    # con llama3.2:3b
 ```
 

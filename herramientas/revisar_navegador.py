@@ -1,6 +1,7 @@
 """Revisión en navegador de los dos sitios. Requiere que ambos servidores estén abiertos.
 
   py -3 herramientas/revisar_navegador.py guion   (modelo de guion: no usa IA)
+  py -3 herramientas/revisar_navegador.py riesgo  (solo la lista de riesgo; el gym debe abrirse con --aliado http://localhost:8101)
   py -3 herramientas/revisar_navegador.py real    (usa llama3.2:3b en Ollama)
 
 Las capturas quedan en capturas/.
@@ -179,6 +180,7 @@ def modo_guion(navegador):
     contexto.close()
 
     revisar(not errores, f"sin errores en consola: {errores[:5]}")
+    modo_riesgo(navegador)
     modo_cruzado(navegador)
 
 
@@ -454,6 +456,175 @@ def modo_cruzado(navegador):
     contexto.close()
 
 
+def guion_riesgo(mensajes_json):
+    """Modelo falso de la cadena Gym → Retención → Vigía → Decisor → Redactor (sin IA). Devuelve el cuerpo SSE."""
+    if True:
+        mensajes = json.loads(mensajes_json)
+        sistema = mensajes[0]["content"]
+        ultimo = mensajes[-1]
+        herramientas = [m for m in mensajes if m["role"] == "tool"]
+        if ultimo["role"] == "tool" and ultimo["content"].startswith("The user declined"):
+            cuerpo = sse({"content": "[guion] Nadie aceptó."}, "stop")
+        elif "You are the assistant of" in sistema:
+            cuerpo = llamada("retencion", {"request": "Prepara la lista de riesgo de esta semana"}) if not herramientas else sse({"content": "[guion] Listo, la lista está en recepción."}, "stop")
+        elif "You are Retencion" in sistema:
+            pasos = ["vigia", "decisor", "redactor"]
+            cuerpo = llamada(pasos[len(herramientas)], {"request": "S-01 Socio de la demo" if len(herramientas) == 2 else "lista"}) if len(herramientas) < 3 else sse({"content": "[guion] Cadena completa."}, "stop")
+        elif "You are Vigia" in sistema:
+            cuerpo = llamada("website_calcular_riesgo", {}) if not herramientas else sse({"content": "[guion] Lista calculada."}, "stop")
+        elif "You are Decisor" in sistema:
+            cuerpo = llamada("website_decidir_contacto", {}) if not herramientas else sse({"content": "[guion] Decisiones listas."}, "stop")
+        elif "You are Redactor" in sistema:
+            cuerpo = llamada("website_redactar_aviso", {"id": "S-01", "borrador": "Hola, te extrañamos en el gimnasio. Tu lugar sigue aquí cuando quieras volver."}) if not herramientas else sse({"content": "[guion] Mensaje guardado."}, "stop")
+        else:
+            cuerpo = sse({"content": "[guion] ?"}, "stop")
+        return cuerpo
+
+
+FETCH_DE_GUION = """(() => {
+  const original = window.fetch.bind(window);
+  window.fetch = async (entrada, opciones) => {
+    const url = typeof entrada === 'string' ? entrada : entrada.url;
+    if (url.includes('/ia/v1/chat/completions')) {
+      const cuerpo = JSON.parse(opciones.body);
+      const texto = await window.guionRiesgo(JSON.stringify(cuerpo.messages));
+      return new Response(texto, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    }
+    return original(entrada, opciones);
+  };
+})();"""
+
+
+def modo_riesgo(navegador):
+    """Lista de riesgo de la semana: botones y cadena de agentes, con los dos sitios en el mismo navegador."""
+    print("Lista de riesgo con agentes")
+    errores = []
+    contexto = navegador.new_context(viewport={"width": 1280, "height": 900}, locale="es-MX")
+    contexto.on("page", lambda pg: pg.on("pageerror", lambda e: errores.append(str(e))))
+    gym = contexto.new_page()
+    # El modelo de guion se pone dentro de la página (fetch), no con route(): con route() el navegador de prueba rompe
+    # el vínculo entre la página y las ventanas que abre, y esta prueba depende de ese vínculo.
+    gym.expose_function("guionRiesgo", guion_riesgo)
+    gym.add_init_script(FETCH_DE_GUION)
+    # Solo la página del gimnasio vive a las 12:00 de un lunes: la hora de llamadas no depende de cuándo se corra la prueba.
+    gym.add_init_script("{ const f = Date; const base = new f(2026, 11, 7, 12, 0).getTime(); const ini = f.now(); globalThis.Date = class extends f { constructor(...a) { super(...(a.length ? a : [base + f.now() - ini])); } static now() { return base + f.now() - ini; } }; }")
+    gym.on("console", lambda m: errores.append(m.text) if m.type == "error" else None)
+    gym.goto(GYM)
+    gym.wait_for_selector("#assistant-status:has-text('Asistente listo')", timeout=30000)
+    socio = contexto.new_page()
+    socio.on("console", lambda m: errores.append(m.text) if m.type == "error" else None)
+    socio.goto(SOCIO)
+    socio.wait_for_selector("#assistant-status:has-text('Asistente listo')", timeout=30000)
+    gym.bring_to_front()
+
+    revisar(gym.locator("select[data-accion=enviar_aviso_riesgo]").input_value() == "amarillo", "el panel trae «Enviar aviso de riesgo» en amarillo")
+
+    # Negar el permiso al sitio del socio: se genera la lista, pero sin contactar a nadie a ciegas.
+    gym.click("#generar-riesgo")
+    gym.wait_for_selector("dialog.confirmacion")
+    revisar("localhost:8101" in gym.inner_text("dialog.confirmacion"), "el permiso dice a qué sitio va a preguntar")
+    gym.click("dialog.confirmacion button:has-text('No consultar')")
+    gym.wait_for_selector("#aviso-riesgo:has-text('Lista generada')")
+    revisar(gym.locator("#tabla-riesgo tr[data-socio]").count() == 9, "la lista trae 9 socios con riesgo (de 12)")
+    revisar("Sitio del socio" not in gym.inner_text("#bitacora-riesgo"), "sin permiso no hay traspaso con el sitio del socio")
+    revisar("Apagó sus avisos" not in gym.inner_text("tr[data-socio=S-01]") and "sin permiso" in gym.inner_text("tr[data-socio=S-01]"), "sin permiso el Decisor espera")
+
+    # Con permiso: pregunta al sitio del socio por una ventana corta.
+    with contexto.expect_page() as ventana:
+        gym.click("#generar-riesgo")
+        gym.wait_for_selector("dialog.confirmacion")
+        gym.click("dialog.confirmacion button:has-text('Sí, consultar')")
+    ventana.value.wait_for_event("close", timeout=15000)
+    gym.wait_for_selector("#aviso-riesgo:has-text('Lista generada')", timeout=30000)
+    bitacora = gym.inner_text("#bitacora-riesgo")
+    for par in ("Vigía → Decisor", "Decisor → Sitio del socio", "Sitio del socio → Decisor", "Decisor → Redactor", "Redactor → Recepción"):
+        revisar(par in bitacora, f"la bitácora muestra «{par}»")
+    revisar("campos: avisos_activos, canal_preferido, horario_silencio" in bitacora, "la bitácora dice que solo viajaron tres campos")
+    fila = gym.locator("tr[data-socio=S-01]")
+    revisar("Escribir" in fila.inner_text() and "Cancelación silenciosa" in fila.inner_text(), "S-01: el Decisor decide escribir y marca cancelación silenciosa")
+    revisar("Llamar" in gym.inner_text("tr[data-socio=S-02]"), "S-02 (sin app): llamar")
+    revisar("Esperar" in gym.inner_text("tr[data-socio=S-12]") and "1 contacto por semana" in gym.inner_text("tr[data-socio=S-12]"), "S-12: espera por el límite semanal")
+    gym.screenshot(path=CAPTURAS / "guion-riesgo-lista.png", full_page=True)
+
+    # Editar con el filtro, descartar y deshacer.
+    area = fila.locator("textarea")
+    area.fill("Solo hoy 40% de descuento")
+    area.dispatch_event("change")
+    revisar("no pasa el filtro" in gym.inner_text("#aviso-riesgo"), "un mensaje con descuento no se guarda")
+    area.fill("Hola, tu lugar sigue aquí cuando quieras volver.")
+    area.dispatch_event("change")
+    gym.locator("tr[data-socio=S-02] button:has-text('Descartar')").click()
+    revisar(gym.locator("tr[data-socio=S-02] button:has-text('Deshacer')").count() == 1, "descartar deja el botón Deshacer")
+    gym.locator("tr[data-socio=S-02] button:has-text('Deshacer')").click()
+    revisar(gym.locator("tr[data-socio=S-02] button:has-text('Aprobar la llamada')").count() == 1, "deshacer devuelve el caso a la lista")
+
+    # Enviar: confirma la persona, en el diálogo del gimnasio.
+    fila.locator("button:has-text('Aprobar y enviar')").click()
+    gym.wait_for_selector("dialog.confirmacion")
+    gym.click("dialog.confirmacion button:has-text('No enviar')")
+    revisar(fila.locator("button:has-text('Aprobar y enviar')").count() == 1, "«No enviar» no cambia nada")
+    fila.locator("button:has-text('Aprobar y enviar')").click()
+    gym.wait_for_selector("dialog.confirmacion")
+    gym.click("dialog.confirmacion button:has-text('Sí, enviar')")
+    gym.wait_for_selector("tr[data-socio=S-01]:has-text('Enviado a la app del socio')")
+
+    # La app del socio recoge el aviso por el puente.
+    socio.bring_to_front()
+    with contexto.expect_page() as ventana:
+        socio.click("#revisar-avisos-gym")
+    ventana.value.wait_for_event("close", timeout=15000)
+    socio.wait_for_selector("#aviso-demo:has-text('aviso nuevo')", timeout=30000)
+    revisar("Hola, tu lugar sigue aquí cuando quieras volver." in socio.inner_text("#avisos"), "el socio ve el aviso aprobado, con el texto editado")
+    socio.screenshot(path=CAPTURAS / "guion-riesgo-socio.png", full_page=True)
+
+    # El socio apaga sus avisos: el Decisor lo respeta y lo dice.
+    socio.uncheck("input[name=avisosRegreso]")
+    gym.evaluate("localStorage.removeItem('gimnasio-demo.riesgo')")
+    gym.reload()
+    gym.wait_for_selector("#assistant-status:has-text('Asistente listo')", timeout=30000)
+    with contexto.expect_page() as ventana:
+        gym.click("#generar-riesgo")
+        gym.wait_for_selector("dialog.confirmacion")
+        gym.click("dialog.confirmacion button:has-text('Sí, consultar')")
+    ventana.value.wait_for_event("close", timeout=15000)
+    gym.wait_for_selector("#aviso-riesgo:has-text('Lista generada')", timeout=30000)
+    texto = gym.inner_text("tr[data-socio=S-01]")
+    revisar("Apagó sus avisos" in texto and "Esperar" in texto and gym.locator("tr[data-socio=S-01] button:has-text('Aprobar')").count() == 0, "con los avisos apagados el Decisor espera y lo dice")
+    socio.check("input[name=avisosRegreso]")
+
+    # Cadena de agentes por el chat (modelo de guion), en amarillo y luego en rojo.
+    gym.evaluate("localStorage.removeItem('gimnasio-demo.riesgo')")
+    gym.reload()
+    gym.wait_for_selector("#assistant-status:has-text('Asistente listo')", timeout=30000)
+    preguntar(gym, "Prepara la lista de riesgo de abandono de esta semana")
+    gym.wait_for_selector("dialog.confirmacion", timeout=30000)
+    revisar("localhost:8101" in gym.inner_text("dialog.confirmacion"), "por el chat, el Decisor también pide permiso para consultar al socio")
+    gym.click("dialog.confirmacion button:has-text('No consultar')")
+    gym.wait_for_selector("dialog.confirmacion", timeout=30000)
+    revisar("redacte" in gym.inner_text("dialog.confirmacion"), "en amarillo el Redactor pide confirmación")
+    gym.click("dialog.confirmacion button:has-text('Sí, que lo redacte')")
+    gym.wait_for_selector("#ns-msgs :text('Cadena completa'), #ns-msgs :text('Listo, la lista')", timeout=30000)
+    revisar(gym.locator("#tabla-riesgo tr[data-socio]").count() == 9, "la cadena de agentes llenó la lista")
+    revisar("Vigía → Decisor" in gym.inner_text("#bitacora-riesgo"), "la bitácora también registra la cadena del chat")
+    gym.evaluate("localStorage.removeItem('gimnasio-demo.riesgo')")
+    gym.reload()
+    gym.wait_for_selector("#assistant-status:has-text('Asistente listo')", timeout=30000)
+    gym.select_option("select[data-accion=enviar_aviso_riesgo]", "rojo")
+    preguntar(gym, "Prepara la lista de riesgo de abandono de esta semana, por favor")
+    gym.wait_for_selector("#ns-msgs :text('Cadena completa'), #ns-msgs :text('Listo, la lista')", timeout=30000)
+    revisar(gym.locator("dialog.confirmacion").count() == 0, "en rojo no hay diálogos")
+    revisar(gym.locator("#tabla-riesgo tr[data-socio]").count() == 0, "en rojo el asistente no prepara nada")
+    gym.click("#generar-riesgo")
+    gym.wait_for_selector("dialog.confirmacion")
+    gym.click("dialog.confirmacion button:has-text('No consultar')")
+    gym.wait_for_selector("#aviso-riesgo:has-text('Lista generada')")
+    revisar(gym.locator("#tabla-riesgo tr[data-socio]").count() == 9, "en rojo una persona sí puede generar la lista con el botón")
+    gym.select_option("select[data-accion=enviar_aviso_riesgo]", "amarillo")
+    gym.screenshot(path=CAPTURAS / "guion-riesgo-final.png", full_page=True)
+    revisar(not errores, f"sin errores en consola (riesgo): {errores[:5]}")
+    contexto.close()
+
+
 def modo_real(navegador):
     errores, tiempos = [], []
     contexto, pagina, pedidos = abrir(navegador, SOCIO, errores, 1280, 1000)
@@ -502,7 +673,7 @@ if __name__ == "__main__":
     with sync_playwright() as p:
         navegador = p.chromium.launch()
         try:
-            (modo_real if modo == "real" else modo_guion)(navegador)
+            {"real": modo_real, "riesgo": modo_riesgo}.get(modo, modo_guion)(navegador)
         finally:
             navegador.close()
     print(f"Fallos: {len(fallos)}")
