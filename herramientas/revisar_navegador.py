@@ -666,6 +666,45 @@ def modo_real(navegador):
     contexto.close()
 
 
+def modo_riesgo_real(navegador):
+    """La cadena Vigía → Decisor → Redactor por el chat del gimnasio con llama3.2:3b de verdad (sin guion)."""
+    print("Lista de riesgo por el chat, modelo real")
+    errores = []
+    contexto = navegador.new_context(viewport={"width": 1280, "height": 900}, locale="es-MX")
+    gym = contexto.new_page()
+    gym.on("console", lambda m: errores.append(m.text) if m.type == "error" else None)
+    gym.goto(GYM)
+    gym.wait_for_selector("#assistant-status:has-text('Asistente listo')", timeout=30000)
+    socio = contexto.new_page()
+    socio.goto(SOCIO)
+    socio.wait_for_selector("#assistant-status:has-text('Asistente listo')", timeout=30000)
+    gym.bring_to_front()
+    inicio = time.time()
+    preguntar(gym, "Prepara la lista de riesgo de abandono de esta semana")
+    permisos = []
+    limite = time.time() + 900
+    while time.time() < limite:
+        if gym.locator("dialog.confirmacion").count():
+            texto = gym.inner_text("dialog.confirmacion")
+            permisos.append(texto[:120].replace(chr(10), " "))
+            botones = gym.locator("dialog.confirmacion button")
+            gym.click("dialog.confirmacion button:has-text('Sí')" if gym.locator("dialog.confirmacion button:has-text('Sí')").count() else "dialog.confirmacion button >> nth=0")
+        if gym.locator(".ns-inputbar[data-turn-active='false']").count() and time.time() - inicio > 5:
+            break
+        gym.wait_for_timeout(1000)
+    duracion = time.time() - inicio
+    filas = gym.locator("#tabla-riesgo tr[data-socio]").count()
+    bitacora = gym.inner_text("#bitacora-riesgo") if gym.locator("#bitacora-riesgo").count() else ""
+    chat = gym.inner_text("#ns-msgs")
+    print(f"Duración: {duracion:.0f} s. Permisos pedidos: {permisos}")
+    print(f"Filas en la lista: {filas}")
+    print("----- CHAT -----" + chr(10) + chat[-1500:])
+    print("----- BITÁCORA -----" + chr(10) + bitacora[-800:])
+    print("Errores de consola:", errores[:6])
+    gym.screenshot(path=CAPTURAS / "riesgo-real.png", full_page=True)
+    contexto.close()
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     modo = sys.argv[1] if len(sys.argv) > 1 else "guion"
@@ -673,7 +712,7 @@ if __name__ == "__main__":
     with sync_playwright() as p:
         navegador = p.chromium.launch()
         try:
-            {"real": modo_real, "riesgo": modo_riesgo}.get(modo, modo_guion)(navegador)
+            {"real": modo_real, "riesgo": modo_riesgo, "riesgo-real": modo_riesgo_real}.get(modo, modo_guion)(navegador)
         finally:
             navegador.close()
     print(f"Fallos: {len(fallos)}")
