@@ -192,7 +192,7 @@ def guion_apartar():
         ultimo = mensajes[-1]
         if "You are Concierge" in sistema:
             if ultimo["role"] != "tool":
-                cuerpo = llamada("gym_demo", {"request": "Aparta un lugar en la primera clase libre de mañana"})
+                cuerpo = llamada("gym_demo", {"request": "Aparta un lugar en la última clase libre de mañana"})
             else:
                 cuerpo = sse({"content": "[guion] Gimnasio Demo: " + ultimo["content"][:300]}, "stop")
         elif ultimo["role"] != "tool":
@@ -201,7 +201,7 @@ def guion_apartar():
             recibo = json.loads(ultimo["content"])
             resultado = recibo.get("result", {})
             if "clases" in resultado:
-                libre = next(c for c in resultado["clases"] if c["lugares_libres"] > 0)
+                libre = [c for c in resultado["clases"] if c["lugares_libres"] > 0][-1]  # la última: la primera suele estar ya apartada por el paso anterior
                 cuerpo = llamada("website_apartar_clase", {"idClase": libre["id"]})
             else:
                 cuerpo = sse({"content": "[guion] " + json.dumps(resultado, ensure_ascii=False)}, "stop")
