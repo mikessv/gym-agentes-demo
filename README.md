@@ -195,3 +195,7 @@ El aviso «No "cruse" block» es intencional: el modelo local recibe menos texto
 ## Origen
 
 `*/runtime/` es una copia sin cambios del runtime de la guía `agentify-website` de [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web) (Apache 2.0, ver `runtime/LICENSE.txt`), igual que `tests/scripted_model.mjs`.
+
+## Licencia
+
+Código propio bajo licencia MIT (ver `LICENSE`). El runtime copiado en `*/runtime/` conserva su licencia Apache 2.0.
